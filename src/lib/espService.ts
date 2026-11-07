@@ -1,0 +1,153 @@
+import { execFile } from 'child_process';
+import path from 'path';
+
+export interface EspState {
+  online: boolean;
+  led: boolean;
+  blink: boolean;
+  chip: string;
+  uptime: number;
+  port: string;
+  transport?: 'usb_serial' | 'wifi_lan';
+  ip?: string;
+  ssid?: string;
+  rssi?: number;
+  message?: string;
+  success?: boolean;
+}
+
+const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/esp_bridge.py');
+const PYTHON_PATH = '/home/maivankhanh/.platformio/penv/bin/python';
+
+const ESP_WIFI_IP = '192.168.1.46';
+const ESP_MDNS = 'http://esp32-hub.local';
+const API_SECRET_KEY = 'jerry-hub-secure-2026';
+
+class EspService {
+  private queue: Promise<unknown> = Promise.resolve();
+  private cachedIp: string = ESP_WIFI_IP;
+
+  /**
+   * Execute command via Wi-Fi REST API (Port 80)
+   */
+  private async executeViaWifi(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState | null> {
+    const urlsToTry = [
+      `http://${this.cachedIp}`,
+      ESP_MDNS,
+    ];
+
+    for (const baseUrl of urlsToTry) {
+      try {
+        let endpoint = `${baseUrl}/api/status`;
+        if (cmd === 'ON' || cmd === 'OFF' || cmd === 'TOGGLE') {
+          endpoint = `${baseUrl}/api/led?action=${cmd}`;
+        } else if (cmd === 'BLINK') {
+          endpoint = `${baseUrl}/api/blink`;
+        }
+
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: {
+            'X-ESP-KEY': API_SECRET_KEY,
+          },
+          signal: AbortSignal.timeout(2000),
+        });
+
+        if (res.ok) {
+          const json = await res.json();
+          if (json.ip && json.ip !== 'disconnected') {
+            this.cachedIp = json.ip;
+          }
+          return {
+            online: true,
+            led: !!json.led,
+            blink: !!json.blink,
+            chip: json.chip || 'ESP32-C3',
+            uptime: json.uptime || 0,
+            port: `Wi-Fi (${json.ip || this.cachedIp})`,
+            transport: 'wifi_lan',
+            ip: json.ip || this.cachedIp,
+            ssid: json.ssid || 'Jerry / MAI VAN KHANH',
+            rssi: json.rssi || 0,
+            success: true,
+          };
+        }
+      } catch {
+        // Try next URL
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Execute command via USB Serial (/dev/ttyACM0)
+   */
+  private async executeViaSerial(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState | null> {
+    return new Promise((resolve) => {
+      execFile(PYTHON_PATH, [BRIDGE_SCRIPT, cmd], { timeout: 2500 }, (error, stdout) => {
+        if (!error && stdout) {
+          try {
+            const data = JSON.parse(stdout.trim());
+            if (data.success && data.online !== false) {
+              resolve({
+                online: true,
+                led: !!data.led,
+                blink: !!data.blink,
+                chip: data.chip || 'ESP32-C3',
+                uptime: data.uptime || 0,
+                port: data.port || '/dev/ttyACM0',
+                transport: 'usb_serial',
+                ip: data.ip,
+                ssid: data.ssid,
+                rssi: data.rssi,
+                success: true,
+              });
+              return;
+            }
+          } catch {
+            // Parse error
+          }
+        }
+        resolve(null);
+      });
+    });
+  }
+
+  /**
+   * Main executor with auto-switching (Serial <-> Wi-Fi)
+   */
+  async executeCommand(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState> {
+    const task = async (): Promise<EspState> => {
+      // 1. Thử qua Wi-Fi trước (để bạn có thể rút cáp USB đặt mạch bất cứ đâu)
+      const wifiResult = await this.executeViaWifi(cmd);
+      if (wifiResult && wifiResult.online) {
+        return wifiResult;
+      }
+
+      // 2. Nếu Wi-Fi chưa phản hồi, thử qua cáp USB Serial
+      const serialResult = await this.executeViaSerial(cmd);
+      if (serialResult && serialResult.online) {
+        return serialResult;
+      }
+
+      // 3. Ngoại tuyến
+      return {
+        online: false,
+        led: false,
+        blink: false,
+        chip: 'ESP32-C3',
+        uptime: 0,
+        port: 'Không kết nối',
+        transport: 'wifi_lan',
+        message: 'Không tìm thấy ESP32 qua Wi-Fi hoặc USB',
+        success: false,
+      };
+    };
+
+    const promise = this.queue.then(task, task);
+    this.queue = promise.catch(() => {});
+    return promise;
+  }
+}
+
+export const espService = new EspService();
