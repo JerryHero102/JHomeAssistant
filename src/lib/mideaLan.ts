@@ -3,7 +3,7 @@ import path from 'path';
 import { ACState } from '@/types/ac';
 
 const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/lan_bridge.py');
-const PYTHON_PATH = '/home/maivankhanh/.local/share/comfee-venv/bin/python';
+const PYTHON_PATH = process.env.PYTHON_PATH || '/home/maivankhanh/.local/share/comfee-venv/bin/python';
 const DEFAULT_IP = '192.168.1.37';
 
 export class MideaLanService {

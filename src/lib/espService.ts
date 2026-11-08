@@ -17,7 +17,7 @@ export interface EspState {
 }
 
 const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/esp_bridge.py');
-const PYTHON_PATH = '/home/maivankhanh/.platformio/penv/bin/python';
+const PYTHON_PATH = process.env.PYTHON_PATH || '/home/maivankhanh/.platformio/penv/bin/python';
 
 const ESP_WIFI_IP = '192.168.1.46';
 const ESP_MDNS = 'http://esp32-hub.local';
