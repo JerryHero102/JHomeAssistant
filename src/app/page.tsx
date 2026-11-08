@@ -9,12 +9,14 @@ import { TopHeader } from '@/components/layout/TopHeader';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { OverviewView } from '@/components/views/OverviewView';
 import { ClimateView } from '@/components/views/ClimateView';
+import { Esp32View } from '@/components/views/Esp32View';
 import { SystemMonitorView } from '@/components/views/SystemMonitorView';
 import { SettingsView } from '@/components/views/SettingsView';
 
 export default function SmartHomeDashboard() {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [espOnline, setEspOnline] = useState<boolean>(true);
 
   // Initialize immediately with the real Comfee AC (ZERO loading delay)
   const [climateDevices, setClimateDevices] = useState<ACState[]>(INITIAL_DEVICES);
@@ -69,6 +71,23 @@ export default function SmartHomeDashboard() {
         .catch(() => {});
     }, 6000);
 
+    return () => clearInterval(interval);
+  }, []);
+
+  // Periodic ESP32 connectivity check
+  useEffect(() => {
+    const checkEsp = () => {
+      fetch('/api/esp')
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && data.data) {
+            setEspOnline(!!data.data.online);
+          }
+        })
+        .catch(() => setEspOnline(false));
+    };
+    checkEsp();
+    const interval = setInterval(checkEsp, 8000);
     return () => clearInterval(interval);
   }, []);
 
@@ -139,6 +158,7 @@ export default function SmartHomeDashboard() {
         onCloseMobile={() => setIsMobileNavOpen(false)}
         connectionType={primaryAC.connectionType}
         climateOnCount={climateOnCount}
+        espOnline={espOnline}
       />
 
       {/* 2. Main Viewport */}
@@ -178,6 +198,10 @@ export default function SmartHomeDashboard() {
             />
           )}
 
+          {activeView === 'esp32' && (
+            <Esp32View />
+          )}
+
           {activeView === 'system' && (
             <SystemMonitorView />
           )}
@@ -196,6 +220,7 @@ export default function SmartHomeDashboard() {
         activeView={activeView}
         onSelectView={(v) => setActiveView(v)}
         climateOn={climateOn}
+        espOnline={espOnline}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import { ACState } from './ac';
 
-export type ActiveView = 'overview' | 'climate' | 'system' | 'settings';
+export type ActiveView = 'overview' | 'climate' | 'esp32' | 'system' | 'settings';
 
 export interface SimplifiedHomeState {
   climateDevices: ACState[];

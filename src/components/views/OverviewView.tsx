@@ -15,7 +15,7 @@ import {
 import { ACState } from "@/types/ac";
 import { ActiveView } from "@/types/home";
 import { sounds } from "@/utils/soundEffects";
-import { EspHubCard } from "@/components/EspHubCard";
+import { EspQuickWidget } from "@/components/EspQuickWidget";
 
 interface OverviewViewProps {
   devices: ACState[];
@@ -219,8 +219,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
-      {/* Mục Điều Khiển ESP32-C3 Super Mini Smart Hub */}
-      <EspHubCard />
+      {/* Mục Điều Khiển Nhanh ESP32-C3 Smart Hub (Tinh Gọn) */}
+      <EspQuickWidget onNavigateToEsp={() => onNavigate("esp32")} />
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
   Home,
   LogOut,
   Server,
+  Cpu,
 } from "lucide-react";
 import { ActiveView } from "@/types/home";
 import { ConnectionType } from "@/types/ac";
@@ -19,6 +20,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   connectionType: ConnectionType;
   climateOnCount: number;
+  espOnline?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -26,6 +28,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectView,
   onCloseMobile,
   climateOnCount,
+  espOnline,
 }) => {
   const navItems: {
     id: ActiveView;
@@ -43,6 +46,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: "Máy Lạnh Comfee",
       icon: <Wind size={19} />,
       badge: climateOnCount > 0 ? `${climateOnCount} Bật` : "Tắt",
+    },
+    {
+      id: "esp32",
+      label: "ESP32",
+      icon: <Cpu size={19} />,
+      badge: espOnline ? "Online" : undefined,
     },
     { id: "system", label: "Theo dõi Server", icon: <Server size={19} /> },
     { id: "settings", label: "Cài Đặt Kết Nối", icon: <Settings size={19} /> },
@@ -93,7 +102,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span
                   className="nav-badge"
                   style={{
-                    color: climateOnCount > 0 ? "#38bdf8" : "var(--text-muted)",
+                    color:
+                      item.id === "climate"
+                        ? climateOnCount > 0
+                          ? "#38bdf8"
+                          : "var(--text-muted)"
+                        : item.id === "esp32"
+                        ? "#10b981"
+                        : "var(--text-muted)",
                   }}
                 >
                   {item.badge}

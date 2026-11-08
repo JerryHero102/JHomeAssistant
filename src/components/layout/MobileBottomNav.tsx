@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LayoutDashboard, Wind, Settings, Server } from 'lucide-react';
+import { LayoutDashboard, Wind, Settings, Server, Cpu } from 'lucide-react';
 import { ActiveView } from '@/types/home';
 import { sounds } from '@/utils/soundEffects';
 
@@ -9,12 +9,14 @@ interface MobileBottomNavProps {
   activeView: ActiveView;
   onSelectView: (view: ActiveView) => void;
   climateOn: boolean;
+  espOnline?: boolean;
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   activeView,
   onSelectView,
   climateOn,
+  espOnline,
 }) => {
   const navTabs: {
     id: ActiveView;
@@ -32,6 +34,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       label: 'Máy Lạnh',
       icon: <Wind size={19} />,
       badge: climateOn,
+    },
+    {
+      id: 'esp32',
+      label: 'ESP32',
+      icon: <Cpu size={19} />,
+      badge: espOnline,
     },
     {
       id: 'system',

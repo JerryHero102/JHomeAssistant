@@ -56,6 +56,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     switch (activeView) {
       case 'overview': return 'Tổng Quan';
       case 'climate': return 'Máy Lạnh Comfee';
+      case 'esp32': return 'ESP32 Smart Hub';
       case 'system': return 'Theo dõi Server';
       case 'settings': return 'Cài Đặt';
     }
