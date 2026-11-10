@@ -10,12 +10,10 @@ import {
   RefreshCw,
   CheckCircle2,
   Lightbulb,
-  ShieldCheck,
   Activity,
-  Terminal,
   Radio,
-  Copy,
-  Check,
+  Thermometer,
+  Droplets,
 } from 'lucide-react';
 import { sounds } from '@/utils/soundEffects';
 import { EspState } from '@/lib/espService';
@@ -36,13 +34,8 @@ export const Esp32View: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
-  const [copiedApi, setCopiedApi] = useState<boolean>(false);
   const [customScreenText, setCustomScreenText] = useState<string>('Jerry Khanh');
   const [updatingScreen, setUpdatingScreen] = useState<boolean>(false);
-
-  // Virtual 220V Relay switches
-  const [relay1, setRelay1] = useState<boolean>(false);
-  const [relay2, setRelay2] = useState<boolean>(false);
 
   // Activity logs
   const [logs, setLogs] = useState<{ id: string; time: string; text: string; status: 'ok' | 'err' }[]>([]);
@@ -162,14 +155,6 @@ export const Esp32View: React.FC = () => {
     }, 300);
   };
 
-  const handleCopyApi = () => {
-    const curl = `curl -X GET "http://${state.ip || '192.168.1.46'}/api/led?action=ON" -H "X-ESP-KEY: jerry-hub-secure-2026"`;
-    navigator.clipboard.writeText(curl);
-    setCopiedApi(true);
-    sounds.playTabSwitch();
-    setTimeout(() => setCopiedApi(false), 2000);
-  };
-
   const isWifi = state.transport === 'wifi_lan';
 
   return (
@@ -226,17 +211,30 @@ export const Esp32View: React.FC = () => {
               </span>
             </div>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-              Mạch vi điều khiển trung tâm phụ trách ngoại vi, cảm biến và relay 220V gia đình
+              Vi điều khiển phụ trách cảm biến nhiệt độ DHT11 & màn hình OLED 0.96&quot;
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             onClick={handleTestFlash}
             disabled={!state.online}
-            className="header-action-btn"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '8px',
+              background: 'rgba(56, 189, 248, 0.12)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
+              color: '#38bdf8',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              cursor: state.online ? 'pointer' : 'not-allowed',
+              transition: 'all 0.2s ease',
+            }}
             title="Nháy đèn kiểm tra phản hồi tức thì"
           >
             <Sparkles size={14} color="#38bdf8" />
@@ -246,8 +244,21 @@ export const Esp32View: React.FC = () => {
           <button
             onClick={handleManualRefresh}
             disabled={loading}
-            className="header-action-btn"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '8px',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s ease',
+            }}
             title="Làm mới trạng thái phần cứng"
           >
             {refreshSuccess ? (
@@ -280,6 +291,23 @@ export const Esp32View: React.FC = () => {
             <span>{state.ip || '192.168.1.46'}</span>
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>Cổng HTTP: 80 (REST API)</div>
+        </div>
+
+        <div className="widget-card" style={{ padding: '1rem', border: (typeof state.temp === 'number' && state.temp > 0) ? '1px solid rgba(245, 158, 11, 0.4)' : undefined }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>NHIỆT ĐỘ & ĐỘ ẨM PHÒNG (DHT11)</div>
+          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: (typeof state.temp === 'number' && state.temp > 0) ? '#f59e0b' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Thermometer size={16} color={(typeof state.temp === 'number' && state.temp > 0) ? '#f59e0b' : 'var(--text-muted)'} />
+            <span>{typeof state.temp === 'number' && state.temp > 0 ? `${state.temp.toFixed(1)}°C` : 'Chờ cắm DHT11'}</span>
+            {typeof state.humidity === 'number' && state.humidity > 0 && (
+              <span style={{ fontSize: '0.85rem', color: '#38bdf8', marginLeft: '6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <Droplets size={13} />
+                {state.humidity.toFixed(0)}%
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+            Cảm biến DHT11 • Chân OUT tại GPIO 4
+          </div>
         </div>
 
         <div className="widget-card" style={{ padding: '1rem' }}>
@@ -645,289 +673,44 @@ export const Esp32View: React.FC = () => {
             <span style={{ color: '#38bdf8' }}>Font Size 2 Centered</span>
           </div>
         </div>
-
-        {/* 220V Relay Expansion Simulation */}
-        <div className="widget-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    background: 'rgba(16, 185, 129, 0.15)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                  }}
-                >
-                  <Sparkles size={20} color="#10b981" />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Cổng Điều Khiển Relay 220V
-                  </h3>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>
-                    Kích mở phụ tải ngoại vi qua GPIO 2 & 3
-                  </span>
-                </div>
-              </div>
-
-              <span
-                style={{
-                  fontSize: '0.7rem',
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: '#38bdf8',
-                  fontWeight: 600,
-                }}
-              >
-                Mở rộng
-              </span>
-            </div>
-
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: '1.45', marginBottom: '1rem' }}>
-              Kết nối mạch Rơ-le 5V/220V cách ly quang (Optocoupler) vào các chân GPIO để đóng ngắt quạt, đèn chiếu sáng hoặc các thiết bị gia dụng khác.
-            </p>
-
-            {/* Virtual Relay Toggles */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {/* Relay 1 */}
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: 'rgba(0, 0, 0, 0.25)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Relay 1: Đèn Trần (GPIO 2)
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: relay1 ? '#10b981' : 'var(--text-muted)' }}>
-                    {relay1 ? 'Trạng thái: 220V BẬT' : 'Trạng thái: TẮT'}
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    const next = !relay1;
-                    setRelay1(next);
-                    if (next) sounds.playPowerOn();
-                    else sounds.playPowerOff();
-                    addLog(`Kích hoạt Relay 1 (GPIO 2) -> ${next ? 'BẬT' : 'TẮT'}`);
-                  }}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: relay1 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                    color: relay1 ? '#10b981' : 'var(--text-secondary)',
-                    border: `1px solid ${relay1 ? '#10b981' : 'var(--border-subtle)'}`,
-                  }}
-                >
-                  {relay1 ? 'ĐANG BẬT' : 'BẬT'}
-                </button>
-              </div>
-
-              {/* Relay 2 */}
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: 'rgba(0, 0, 0, 0.25)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Relay 2: Quạt Đứng (GPIO 3)
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: relay2 ? '#10b981' : 'var(--text-muted)' }}>
-                    {relay2 ? 'Trạng thái: 220V BẬT' : 'Trạng thái: TẮT'}
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    const next = !relay2;
-                    setRelay2(next);
-                    if (next) sounds.playPowerOn();
-                    else sounds.playPowerOff();
-                    addLog(`Kích hoạt Relay 2 (GPIO 3) -> ${next ? 'BẬT' : 'TẮT'}`);
-                  }}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: relay2 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                    color: relay2 ? '#10b981' : 'var(--text-secondary)',
-                    border: `1px solid ${relay2 ? '#10b981' : 'var(--border-subtle)'}`,
-                  }}
-                >
-                  {relay2 ? 'ĐANG BẬT' : 'BẬT'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingTop: '0.75rem',
-              borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-              marginTop: '1rem',
-              fontSize: '0.75rem',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <span>Tổng GPIO khả dụng: <strong>8 chân</strong></span>
-            <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldCheck size={13} color="#10b981" />
-              Bảo mật Token nội bộ
-            </span>
-          </div>
-        </div>
       </div>
 
-      {/* 4. Hardware Pinout Reference & Wiring Guide */}
+      {/* 4. Live Activity Logs */}
       <div className="widget-card">
-        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-          <Cpu size={16} color="#38bdf8" />
-          <span>Sơ Đồ Phân Bổ Chân GPIO (ESP32-C3 Super Mini Pinout)</span>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
+          <Activity size={16} color="#10b981" />
+          <span>Nhật Ký Tác Vụ Thiết Bị (Live Logs)</span>
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-            <span style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 8 & 9 (ĐANG KẾT NỐI)</span>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              I2C (SDA: Dây đỏ, SCL: Dây nâu) Màn hình OLED SSD1306
-            </div>
-          </div>
-
-          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#ec4899', fontWeight: 700, fontSize: '0.82rem' }}>5V & GND (NGUỒN MÀN HÌNH)</span>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              VCC (Dây cam) • GND (Dây vàng)
-            </div>
-          </div>
-
-          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#f59e0b', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 2 & 3</span>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Tín hiệu kích Rơ-le 220V (Đèn/Quạt)
-            </div>
-          </div>
-
-          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#10b981', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 0 & 1 / 4 & 5</span>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              ADC1 / Cảm biến nhiệt độ, độ ẩm hoặc I2C mở rộng
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. REST API Documentation & Activity Logs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
-        {/* Direct cURL / Developer Box */}
-        <div className="widget-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-              <Terminal size={16} color="#38bdf8" />
-              <span>Lệnh API Điều Khiển Trực Tiếp</span>
-            </h3>
-            <button
-              onClick={handleCopyApi}
+        <div
+          style={{
+            maxHeight: '160px',
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.4rem',
+            fontSize: '0.74rem',
+          }}
+        >
+          {logs.map((log) => (
+            <div
+              key={log.id}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px',
-                padding: '4px 10px',
+                gap: '0.5rem',
+                padding: '5px 10px',
                 borderRadius: '6px',
-                fontSize: '0.72rem',
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
+                background: 'rgba(0, 0, 0, 0.25)',
+                border: '1px solid rgba(255, 255, 255, 0.04)',
               }}
             >
-              {copiedApi ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
-              <span>{copiedApi ? 'Đã sao chép' : 'Sao chép'}</span>
-            </button>
-          </div>
-
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.65rem' }}>
-            Gửi yêu cầu HTTP GET với token bí mật để điều khiển từ bất kỳ thiết bị nào trong mạng nội bộ:
-          </p>
-
-          <pre
-            style={{
-              padding: '0.75rem',
-              borderRadius: '8px',
-              background: '#090d16',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              fontSize: '0.75rem',
-              color: '#38bdf8',
-              overflowX: 'auto',
-              lineHeight: '1.5',
-            }}
-          >
-            {`curl -X GET "http://${state.ip || '192.168.1.46'}/api/led?action=ON" \\
-  -H "X-ESP-KEY: jerry-hub-secure-2026"`}
-          </pre>
-        </div>
-
-        {/* Live Activity Logs */}
-        <div className="widget-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-            <Activity size={16} color="#10b981" />
-            <span>Nhật Ký Tác Vụ Thiết Bị (Live Logs)</span>
-          </h3>
-
-          <div
-            style={{
-              maxHeight: '150px',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem',
-              fontSize: '0.74rem',
-            }}
-          >
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  background: 'rgba(0, 0, 0, 0.2)',
-                }}
-              >
-                <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>[{log.time}]</span>
-                <span style={{ color: log.status === 'ok' ? 'var(--text-secondary)' : '#ef4444' }}>
-                  {log.text}
-                </span>
-              </div>
-            ))}
-          </div>
+              <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>[{log.time}]</span>
+              <span style={{ color: log.status === 'ok' ? 'var(--text-secondary)' : '#ef4444' }}>
+                {log.text}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -16,6 +16,8 @@ export interface EspState {
   success?: boolean;
   oled?: boolean;
   screen_text?: string;
+  temp?: number;
+  humidity?: number;
 }
 
 const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/esp_bridge.py');
@@ -76,6 +78,8 @@ class EspService {
             rssi: json.rssi || 0,
             oled: !!json.oled,
             screen_text: json.screen_text || '',
+            temp: typeof json.temp === 'number' ? json.temp : undefined,
+            humidity: typeof json.humidity === 'number' ? json.humidity : undefined,
             success: true,
           };
         }
@@ -109,6 +113,8 @@ class EspService {
                 rssi: data.rssi,
                 oled: !!data.oled,
                 screen_text: data.screen_text || '',
+                temp: typeof data.temp === 'number' ? data.temp : undefined,
+                humidity: typeof data.humidity === 'number' ? data.humidity : undefined,
                 success: true,
               });
               return;

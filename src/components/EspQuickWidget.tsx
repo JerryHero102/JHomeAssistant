@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CheckCircle2,
   Lightbulb,
+  Thermometer,
 } from 'lucide-react';
 import { sounds } from '@/utils/soundEffects';
 import { EspState } from '@/lib/espService';
@@ -112,6 +113,12 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({ onNavigateToEsp 
                 <Lightbulb size={12} />
                 <span>{state.blink ? 'Blink' : state.led ? 'LED Bật' : 'LED Tắt'}</span>
               </span>
+              {typeof state.temp === 'number' && state.temp > 0 ? (
+                <span className="esp-quick-led-tag on" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.35)' }}>
+                  <Thermometer size={12} />
+                  <span>{state.temp.toFixed(1)}°C • {state.humidity?.toFixed(0)}%</span>
+                </span>
+              ) : null}
             </div>
             <p className="esp-quick-subtitle">
               Vi điều khiển ESP32-C3 Super Mini • GPIO 8 Đèn Led & Mở rộng Relay 220V
