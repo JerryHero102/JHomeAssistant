@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Cpu,
   Power,
@@ -14,46 +14,52 @@ import {
   Radio,
   Thermometer,
   Droplets,
-} from 'lucide-react';
-import { sounds } from '@/utils/soundEffects';
-import { EspState } from '@/lib/espService';
+} from "lucide-react";
+import { sounds } from "@/utils/soundEffects";
+import { EspState } from "@/lib/espService";
 
 export const Esp32View: React.FC = () => {
   const [state, setState] = useState<EspState>({
     online: false,
     led: false,
     blink: false,
-    chip: 'ESP32-C3',
+    chip: "ESP32-C3",
     uptime: 0,
-    port: '192.168.1.46',
-    transport: 'wifi_lan',
-    ssid: 'MAI VAN KHANH',
+    port: "192.168.1.46",
+    transport: "wifi_lan",
+    ssid: "MAI VAN KHANH",
     rssi: -61,
   });
 
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
-  const [customScreenText, setCustomScreenText] = useState<string>('Jerry Khanh');
+  const [customScreenText, setCustomScreenText] =
+    useState<string>("Jerry Khanh");
   const [updatingScreen, setUpdatingScreen] = useState<boolean>(false);
 
   // Activity logs
-  const [logs, setLogs] = useState<{ id: string; time: string; text: string; status: 'ok' | 'err' }[]>([]);
+  const [logs, setLogs] = useState<
+    { id: string; time: string; text: string; status: "ok" | "err" }[]
+  >([]);
 
-  const addLog = (text: string, status: 'ok' | 'err' = 'ok') => {
-    const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-    setLogs((prev) => [{ id: Math.random().toString(), time, text, status }, ...prev.slice(0, 15)]);
+  const addLog = (text: string, status: "ok" | "err" = "ok") => {
+    const time = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+    setLogs((prev) => [
+      { id: Math.random().toString(), time, text, status },
+      ...prev.slice(0, 15),
+    ]);
   };
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await fetch('/api/esp');
+      const res = await fetch("/api/esp");
       const json = await res.json();
       if (json.success && json.data) {
         setState(json.data);
       }
     } catch (err) {
-      console.error('Lỗi lấy trạng thái ESP32:', err);
+      console.error("Lỗi lấy trạng thái ESP32:", err);
     } finally {
       setLoading(false);
     }
@@ -61,42 +67,45 @@ export const Esp32View: React.FC = () => {
 
   useEffect(() => {
     fetchStatus();
-    addLog('Khởi tạo kết nối tới hub ESP32-C3 qua Wi-Fi');
+    addLog("Khởi tạo kết nối tới hub ESP32-C3 qua Wi-Fi");
     const interval = setInterval(fetchStatus, 4000);
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
-  const sendAction = async (action: 'ON' | 'OFF' | 'TOGGLE' | 'BLINK') => {
+  const sendAction = async (action: "ON" | "OFF" | "TOGGLE" | "BLINK") => {
     if (actionLoading) return;
     setActionLoading(true);
 
-    if (action === 'ON') sounds.playPowerOn();
-    else if (action === 'OFF') sounds.playPowerOff();
+    if (action === "ON") sounds.playPowerOn();
+    else if (action === "OFF") sounds.playPowerOff();
     else sounds.playModeChime();
 
     // Optimistic UI update
     setState((prev) => ({
       ...prev,
-      led: action === 'ON' ? true : action === 'OFF' ? false : !prev.led,
-      blink: action === 'BLINK' ? !prev.blink : false,
+      led: action === "ON" ? true : action === "OFF" ? false : !prev.led,
+      blink: action === "BLINK" ? !prev.blink : false,
     }));
 
     try {
-      const res = await fetch('/api/esp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/esp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
       const json = await res.json();
       if (json.success && json.data) {
         setState(json.data);
-        addLog(`Gửi lệnh [${action}] thành công tới ESP32`, 'ok');
+        addLog(`Gửi lệnh [${action}] thành công tới ESP32`, "ok");
       } else {
-        addLog(`Lỗi thực thi lệnh [${action}]: ${json.message || 'Không có phản hồi'}`, 'err');
+        addLog(
+          `Lỗi thực thi lệnh [${action}]: ${json.message || "Không có phản hồi"}`,
+          "err",
+        );
       }
     } catch (err: unknown) {
       const error = err as Error;
-      addLog(`Lỗi gửi lệnh [${action}]: ${error.message}`, 'err');
+      addLog(`Lỗi gửi lệnh [${action}]: ${error.message}`, "err");
     } finally {
       setActionLoading(false);
     }
@@ -109,20 +118,20 @@ export const Esp32View: React.FC = () => {
     addLog(`Đang gửi chữ "${text}" lên màn hình OLED...`);
 
     try {
-      const res = await fetch('/api/esp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'SCREEN', text }),
+      const res = await fetch("/api/esp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SCREEN", text }),
       });
       const json = await res.json();
       if (json.success) {
-        addLog(`Đã cập nhật màn hình OLED: "${text}"`, 'ok');
+        addLog(`Đã cập nhật màn hình OLED: "${text}"`, "ok");
         await fetchStatus();
       } else {
-        addLog(`Lỗi gửi chữ: ${json.message || 'Thất bại'}`, 'err');
+        addLog(`Lỗi gửi chữ: ${json.message || "Thất bại"}`, "err");
       }
     } catch {
-      addLog('Lỗi kết nối khi gửi lệnh màn hình', 'err');
+      addLog("Lỗi kết nối khi gửi lệnh màn hình", "err");
     } finally {
       setUpdatingScreen(false);
     }
@@ -132,108 +141,144 @@ export const Esp32View: React.FC = () => {
     setLoading(true);
     setRefreshSuccess(false);
     sounds.playModeChime();
-    addLog('Đang ping kiểm tra kết nối thiết bị...');
+    addLog("Đang ping kiểm tra kết nối thiết bị...");
     await fetchStatus();
     setRefreshSuccess(true);
-    addLog('Đã đồng bộ dữ liệu phần cứng ESP32 thành công');
+    addLog("Đã đồng bộ dữ liệu phần cứng ESP32 thành công");
     setTimeout(() => setRefreshSuccess(false), 2500);
   };
 
   const handleTestFlash = async () => {
-    addLog('Bắt đầu quy trình kiểm tra chớp tín hiệu 3 lần');
+    addLog("Bắt đầu quy trình kiểm tra chớp tín hiệu 3 lần");
     sounds.playModeChime();
-    await sendAction('ON');
+    await sendAction("ON");
     setTimeout(async () => {
-      await sendAction('OFF');
+      await sendAction("OFF");
       setTimeout(async () => {
-        await sendAction('ON');
+        await sendAction("ON");
         setTimeout(async () => {
-          await sendAction('OFF');
-          addLog('Hoàn tất bài kiểm tra tín hiệu phần cứng');
+          await sendAction("OFF");
+          addLog("Hoàn tất bài kiểm tra tín hiệu phần cứng");
         }, 300);
       }, 300);
     }, 300);
   };
 
-  const isWifi = state.transport === 'wifi_lan';
+  const isWifi = state.transport === "wifi_lan";
 
   return (
-    <div className="esp-view-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div
+      className="esp-view-container"
+      style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}
+    >
       {/* 1. Page Header */}
-      <div className="widget-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+      <div
+        className="widget-card"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "1rem",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
           <div
             style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
+              width: "46px",
+              height: "46px",
+              borderRadius: "12px",
               background: state.online
-                ? 'linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.25))'
-                : 'rgba(255, 255, 255, 0.05)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: `1px solid ${state.online ? 'rgba(56, 189, 248, 0.5)' : 'rgba(255, 255, 255, 0.1)'}`,
-              boxShadow: state.online ? '0 0 16px rgba(56, 189, 248, 0.2)' : 'none',
+                ? "linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.25))"
+                : "rgba(255, 255, 255, 0.05)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              border: `1px solid ${state.online ? "rgba(56, 189, 248, 0.5)" : "rgba(255, 255, 255, 0.1)"}`,
+              boxShadow: state.online
+                ? "0 0 16px rgba(56, 189, 248, 0.2)"
+                : "none",
             }}
           >
-            <Cpu size={24} color={state.online ? '#38bdf8' : 'var(--text-muted)'} />
+            <Cpu
+              size={24}
+              color={state.online ? "#38bdf8" : "var(--text-muted)"}
+            />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}
+            >
+              <h2
+                style={{
+                  fontSize: "1.25rem",
+                  fontWeight: 800,
+                  margin: 0,
+                  color: "var(--text-primary)",
+                }}
+              >
                 ESP32-C3 Super Mini Smart Hub
               </h2>
               <span
                 style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '3px 10px',
-                  borderRadius: '20px',
-                  fontSize: '0.75rem',
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  padding: "3px 10px",
+                  borderRadius: "20px",
+                  fontSize: "0.75rem",
                   fontWeight: 700,
-                  background: state.online ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: state.online ? '#10b981' : '#ef4444',
-                  border: `1px solid ${state.online ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                  background: state.online
+                    ? "rgba(16, 185, 129, 0.15)"
+                    : "rgba(239, 68, 68, 0.15)",
+                  color: state.online ? "#10b981" : "#ef4444",
+                  border: `1px solid ${state.online ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
                 }}
               >
                 <span
                   style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: state.online ? '#10b981' : '#ef4444',
-                    animation: state.online ? 'pulse 2s infinite' : 'none',
+                    width: "6px",
+                    height: "6px",
+                    borderRadius: "50%",
+                    backgroundColor: state.online ? "#10b981" : "#ef4444",
+                    animation: state.online ? "pulse 2s infinite" : "none",
                   }}
                 />
-                {state.online ? (isWifi ? 'WI-FI ONLINE' : 'USB SERIAL') : 'NGOẠI TUYẾN'}
+                {state.online
+                  ? isWifi
+                    ? "WI-FI ONLINE"
+                    : "USB SERIAL"
+                  : "NGOẠI TUYẾN"}
               </span>
             </div>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-              Vi điều khiển phụ trách cảm biến nhiệt độ DHT11 & màn hình OLED 0.96&quot;
-            </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "0.65rem",
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
           <button
             onClick={handleTestFlash}
             disabled={!state.online}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              background: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.3)',
-              color: '#38bdf8',
-              fontSize: '0.82rem',
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              background: "rgba(56, 189, 248, 0.12)",
+              border: "1px solid rgba(56, 189, 248, 0.3)",
+              color: "#38bdf8",
+              fontSize: "0.82rem",
               fontWeight: 600,
-              whiteSpace: 'nowrap',
-              cursor: state.online ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s ease',
+              whiteSpace: "nowrap",
+              cursor: state.online ? "pointer" : "not-allowed",
+              transition: "all 0.2s ease",
             }}
             title="Nháy đèn kiểm tra phản hồi tức thì"
           >
@@ -245,30 +290,30 @@ export const Esp32View: React.FC = () => {
             onClick={handleManualRefresh}
             disabled={loading}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-              fontSize: '0.82rem',
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              background: "rgba(255, 255, 255, 0.06)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-secondary)",
+              fontSize: "0.82rem",
               fontWeight: 600,
-              whiteSpace: 'nowrap',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.2s ease',
+              whiteSpace: "nowrap",
+              cursor: loading ? "not-allowed" : "pointer",
+              transition: "all 0.2s ease",
             }}
             title="Làm mới trạng thái phần cứng"
           >
             {refreshSuccess ? (
               <>
                 <CheckCircle2 size={14} color="#10b981" />
-                <span style={{ color: '#10b981' }}>Đã đồng bộ</span>
+                <span style={{ color: "#10b981" }}>Đã đồng bộ</span>
               </>
             ) : (
               <>
-                <RefreshCw size={14} className={loading ? 'spin-icon' : ''} />
+                <RefreshCw size={14} className={loading ? "spin-icon" : ""} />
                 <span>Kiểm tra kết nối</span>
               </>
             )}
@@ -279,65 +324,182 @@ export const Esp32View: React.FC = () => {
       {/* 2. Hardware Telemetry Metrics Row */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '0.85rem',
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "0.85rem",
         }}
       >
-        <div className="widget-card" style={{ padding: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>ĐỊA CHỈ IP NỘI BỘ</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Radio size={16} />
-            <span>{state.ip || '192.168.1.46'}</span>
+        <div className="widget-card" style={{ padding: "1rem" }}>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginBottom: "4px",
+            }}
+          >
+            ĐỊA CHỈ IP NỘI BỘ
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>Cổng HTTP: 80 (REST API)</div>
+          <div
+            style={{
+              fontSize: "1.05rem",
+              fontWeight: 700,
+              color: "#38bdf8",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Radio size={16} />
+            <span>{state.ip || "192.168.1.46"}</span>
+          </div>
         </div>
 
-        <div className="widget-card" style={{ padding: '1rem', border: (typeof state.temp === 'number' && state.temp > 0) ? '1px solid rgba(245, 158, 11, 0.4)' : undefined }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>NHIỆT ĐỘ & ĐỘ ẨM PHÒNG (DHT11)</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: (typeof state.temp === 'number' && state.temp > 0) ? '#f59e0b' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Thermometer size={16} color={(typeof state.temp === 'number' && state.temp > 0) ? '#f59e0b' : 'var(--text-muted)'} />
-            <span>{typeof state.temp === 'number' && state.temp > 0 ? `${state.temp.toFixed(1)}°C` : 'Chờ cắm DHT11'}</span>
-            {typeof state.humidity === 'number' && state.humidity > 0 && (
-              <span style={{ fontSize: '0.85rem', color: '#38bdf8', marginLeft: '6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+        <div
+          className="widget-card"
+          style={{
+            padding: "1rem",
+            border:
+              typeof state.temp === "number" && state.temp > 0
+                ? "1px solid rgba(245, 158, 11, 0.4)"
+                : undefined,
+          }}
+        >
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginBottom: "4px",
+            }}
+          >
+            NHIỆT ĐỘ & ĐỘ ẨM
+          </div>
+          <div
+            style={{
+              fontSize: "1.05rem",
+              fontWeight: 700,
+              color:
+                typeof state.temp === "number" && state.temp > 0
+                  ? "#f59e0b"
+                  : "var(--text-muted)",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Thermometer
+              size={16}
+              color={
+                typeof state.temp === "number" && state.temp > 0
+                  ? "#f59e0b"
+                  : "var(--text-muted)"
+              }
+            />
+            <span>
+              {typeof state.temp === "number" && state.temp > 0
+                ? `${state.temp.toFixed(1)}°C`
+                : "Chờ dữ liệu..."}
+            </span>
+            {typeof state.humidity === "number" && state.humidity > 0 && (
+              <span
+                style={{
+                  fontSize: "0.85rem",
+                  color: "#38bdf8",
+                  marginLeft: "6px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "3px",
+                }}
+              >
                 <Droplets size={13} />
                 {state.humidity.toFixed(0)}%
               </span>
             )}
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Cảm biến DHT11 • Chân OUT tại GPIO 4
-          </div>
         </div>
 
-        <div className="widget-card" style={{ padding: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>SÓNG WI-FI (2.4GHz)</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="widget-card" style={{ padding: "1rem" }}>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginBottom: "4px",
+            }}
+          >
+            SÓNG WI-FI
+          </div>
+          <div
+            style={{
+              fontSize: "1.05rem",
+              fontWeight: 700,
+              color: "#10b981",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <Wifi size={16} />
-            <span>{state.ssid || 'MAI VAN KHANH'}</span>
+            <span>{state.ssid || "MAI VAN KHANH"}</span>
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            RSSI: {state.rssi ? `${state.rssi} dBm (Tốt)` : 'Mạnh'}
-          </div>
+          {state.rssi ? (
+            <div
+              style={{
+                fontSize: "0.72rem",
+                color: "var(--text-secondary)",
+                marginTop: "4px",
+              }}
+            >
+              {state.rssi} dBm
+            </div>
+          ) : null}
         </div>
 
-        <div className="widget-card" style={{ padding: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>CHIP XỬ LÝ (SoC)</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="widget-card" style={{ padding: "1rem" }}>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginBottom: "4px",
+            }}
+          >
+            CHIP XỬ LÝ
+          </div>
+          <div
+            style={{
+              fontSize: "1.05rem",
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <Cpu size={16} />
             <span>{state.chip}</span>
           </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>32-bit RISC-V @ 160MHz</div>
         </div>
 
-        <div className="widget-card" style={{ padding: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>THỜI GIAN HOẠT ĐỘNG</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="widget-card" style={{ padding: "1rem" }}>
+          <div
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--text-muted)",
+              marginBottom: "4px",
+            }}
+          >
+            THỜI GIAN HOẠT ĐỘNG
+          </div>
+          <div
+            style={{
+              fontSize: "1.05rem",
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <Activity size={16} />
             <span>{state.uptime}s</span>
-          </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            {Math.floor(state.uptime / 60)} phút hoạt động liên tục
           </div>
         </div>
       </div>
@@ -345,45 +507,84 @@ export const Esp32View: React.FC = () => {
       {/* 3. Main Controls & Relay Grid */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '1.25rem',
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+          gap: "1.25rem",
         }}
       >
         {/* Onboard LED (GPIO 8) Control Box */}
         <div
           className="widget-card"
           style={{
-            border: state.led ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--border-subtle)',
-            boxShadow: state.led ? '0 8px 30px rgba(56, 189, 248, 0.12)' : 'var(--shadow-card)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
+            border: state.led
+              ? "1px solid rgba(56, 189, 248, 0.4)"
+              : "1px solid var(--border-subtle)",
+            boxShadow: state.led
+              ? "0 8px 30px rgba(56, 189, 248, 0.12)"
+              : "var(--shadow-card)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
           }}
         >
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "1rem",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
                 <div
                   style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    background: state.led ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 255, 255, 0.05)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.3s ease',
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "10px",
+                    background: state.led
+                      ? "rgba(56, 189, 248, 0.25)"
+                      : "rgba(255, 255, 255, 0.05)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    transition: "all 0.3s ease",
                   }}
                 >
-                  <Lightbulb size={20} color={state.led ? '#38bdf8' : 'var(--text-muted)'} />
+                  <Lightbulb
+                    size={20}
+                    color={state.led ? "#38bdf8" : "var(--text-muted)"}
+                  />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Đèn LED Xanh Onboard (GPIO 8)
+                  <h3
+                    style={{
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      margin: 0,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    Đèn LED Onboard
                   </h3>
-                  <span style={{ fontSize: '0.75rem', color: state.led ? '#38bdf8' : 'var(--text-muted)', fontWeight: 600 }}>
-                    {state.blink ? 'ĐANG NHẤP NHÁY (1Hz)' : state.led ? 'ĐANG PHÁT SÁNG' : 'ĐANG TẮT'}
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: state.led ? "#38bdf8" : "var(--text-muted)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {state.blink
+                      ? "ĐANG NHẤP NHÁY"
+                      : state.led
+                        ? "ĐANG BẬT"
+                        : "ĐANG TẮT"}
                   </span>
                 </div>
               </div>
@@ -391,67 +592,67 @@ export const Esp32View: React.FC = () => {
               {/* Glowing Orb */}
               <div
                 style={{
-                  width: '18px',
-                  height: '18px',
-                  borderRadius: '50%',
-                  background: state.led ? '#38bdf8' : 'rgba(255, 255, 255, 0.15)',
-                  boxShadow: state.led ? '0 0 16px #38bdf8' : 'none',
-                  transition: 'all 0.3s ease',
+                  width: "18px",
+                  height: "18px",
+                  borderRadius: "50%",
+                  background: state.led
+                    ? "#38bdf8"
+                    : "rgba(255, 255, 255, 0.15)",
+                  boxShadow: state.led ? "0 0 16px #38bdf8" : "none",
+                  transition: "all 0.3s ease",
                 }}
               />
             </div>
-
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: '1.45', marginBottom: '1.25rem' }}>
-              Đèn LED xanh tích hợp sẵn trên vi mạch ESP32-C3 Super Mini. Có thể dùng làm đèn báo trạng thái, đèn ngủ hoặc cảnh báo hệ thống.
-            </p>
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
-              onClick={() => sendAction(state.led ? 'OFF' : 'ON')}
+              onClick={() => sendAction(state.led ? "OFF" : "ON")}
               disabled={!state.online || actionLoading}
               style={{
-                flex: '1 1 140px',
-                padding: '11px 16px',
-                borderRadius: '8px',
-                fontSize: '0.88rem',
+                flex: "1 1 140px",
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
                 fontWeight: 700,
-                border: 'none',
-                cursor: state.online ? 'pointer' : 'not-allowed',
+                border: "none",
+                cursor: state.online ? "pointer" : "not-allowed",
                 background: state.led
-                  ? 'linear-gradient(135deg, #ef4444, #dc2626)'
-                  : 'linear-gradient(135deg, #0284c7, #0369a1)',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
+                  ? "linear-gradient(135deg, #ef4444, #dc2626)"
+                  : "linear-gradient(135deg, #0284c7, #0369a1)",
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
                 boxShadow: state.led
-                  ? '0 4px 14px rgba(239, 68, 68, 0.3)'
-                  : '0 4px 14px rgba(2, 132, 199, 0.3)',
-                transition: 'all 0.2s ease',
+                  ? "0 4px 14px rgba(239, 68, 68, 0.3)"
+                  : "0 4px 14px rgba(2, 132, 199, 0.3)",
+                transition: "all 0.2s ease",
               }}
             >
               <Power size={16} />
-              <span>{state.led ? 'TẮT ĐÈN' : 'BẬT ĐÈN'}</span>
+              <span>{state.led ? "TẮT ĐÈN" : "BẬT ĐÈN"}</span>
             </button>
 
             <button
-              onClick={() => sendAction('BLINK')}
+              onClick={() => sendAction("BLINK")}
               disabled={!state.online || actionLoading}
               style={{
-                padding: '11px 16px',
-                borderRadius: '8px',
-                fontSize: '0.88rem',
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
                 fontWeight: 600,
-                background: state.blink ? 'rgba(245, 158, 11, 0.25)' : 'rgba(255, 255, 255, 0.06)',
-                border: `1px solid ${state.blink ? '#f59e0b' : 'var(--border-subtle)'}`,
-                color: state.blink ? '#f59e0b' : 'var(--text-secondary)',
-                cursor: state.online ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                background: state.blink
+                  ? "rgba(245, 158, 11, 0.25)"
+                  : "rgba(255, 255, 255, 0.06)",
+                border: `1px solid ${state.blink ? "#f59e0b" : "var(--border-subtle)"}`,
+                color: state.blink ? "#f59e0b" : "var(--text-secondary)",
+                cursor: state.online ? "pointer" : "not-allowed",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
               }}
             >
               <Zap size={15} />
@@ -459,20 +660,20 @@ export const Esp32View: React.FC = () => {
             </button>
 
             <button
-              onClick={() => sendAction('TOGGLE')}
+              onClick={() => sendAction("TOGGLE")}
               disabled={!state.online || actionLoading}
               style={{
-                padding: '11px 16px',
-                borderRadius: '8px',
-                fontSize: '0.88rem',
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
                 fontWeight: 600,
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-primary)',
-                cursor: state.online ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                background: "rgba(255, 255, 255, 0.06)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--text-primary)",
+                cursor: state.online ? "pointer" : "not-allowed",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
               }}
             >
               <RefreshCw size={15} />
@@ -485,49 +686,75 @@ export const Esp32View: React.FC = () => {
         <div
           className="widget-card"
           style={{
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            boxShadow: '0 8px 30px rgba(56, 189, 248, 0.12)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
+            border: "1px solid rgba(56, 189, 248, 0.4)",
+            boxShadow: "0 8px 30px rgba(56, 189, 248, 0.12)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
           }}
         >
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "0.85rem",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
                 <div
                   style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    background: 'rgba(56, 189, 248, 0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid rgba(56, 189, 248, 0.4)',
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "10px",
+                    background: "rgba(56, 189, 248, 0.2)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: "1px solid rgba(56, 189, 248, 0.4)",
                   }}
                 >
                   <Radio size={20} color="#38bdf8" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Màn Hình OLED 0.96&quot; SSD1306
+                  <h3
+                    style={{
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      margin: 0,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    Màn Hình OLED
                   </h3>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>
-                    I2C (SDA: GPIO 8 • SCL: GPIO 9) • 0x3C
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "#10b981",
+                      fontWeight: 600,
+                    }}
+                  >
+                    SSD1306 (128x64)
                   </span>
                 </div>
               </div>
 
               <span
                 style={{
-                  fontSize: '0.7rem',
-                  padding: '3px 8px',
-                  borderRadius: '12px',
-                  background: 'rgba(16, 185, 129, 0.15)',
-                  color: '#10b981',
+                  fontSize: "0.7rem",
+                  padding: "3px 8px",
+                  borderRadius: "12px",
+                  background: "rgba(16, 185, 129, 0.15)",
+                  color: "#10b981",
                   fontWeight: 700,
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  border: "1px solid rgba(16, 185, 129, 0.3)",
                 }}
               >
                 ● Hoạt Động
@@ -537,25 +764,26 @@ export const Esp32View: React.FC = () => {
             {/* Simulated Physical Screen Canvas */}
             <div
               style={{
-                width: '100%',
-                background: '#020617',
-                borderRadius: '8px',
-                border: '2px solid rgba(56, 189, 248, 0.6)',
-                padding: '8px 12px',
-                boxShadow: 'inset 0 0 15px rgba(56, 189, 248, 0.15), 0 0 10px rgba(56, 189, 248, 0.2)',
-                fontFamily: 'monospace',
-                color: '#38bdf8',
-                marginBottom: '1rem',
+                width: "100%",
+                background: "#020617",
+                borderRadius: "8px",
+                border: "2px solid rgba(56, 189, 248, 0.6)",
+                padding: "8px 12px",
+                boxShadow:
+                  "inset 0 0 15px rgba(56, 189, 248, 0.15), 0 0 10px rgba(56, 189, 248, 0.2)",
+                fontFamily: "monospace",
+                color: "#38bdf8",
+                marginBottom: "1rem",
               }}
             >
               <div
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  borderBottom: '1px solid rgba(56, 189, 248, 0.4)',
-                  paddingBottom: '3px',
-                  fontSize: '0.65rem',
-                  letterSpacing: '1px',
+                  display: "flex",
+                  justifyContent: "space-between",
+                  borderBottom: "1px solid rgba(56, 189, 248, 0.4)",
+                  paddingBottom: "3px",
+                  fontSize: "0.65rem",
+                  letterSpacing: "1px",
                 }}
               >
                 <span>SMART HOME HUB</span>
@@ -564,13 +792,13 @@ export const Esp32View: React.FC = () => {
 
               <div
                 style={{
-                  padding: '12px 0',
-                  textAlign: 'center',
-                  fontSize: '1.25rem',
+                  padding: "12px 0",
+                  textAlign: "center",
+                  fontSize: "1.25rem",
                   fontWeight: 800,
-                  letterSpacing: '2px',
-                  color: '#ffffff',
-                  textShadow: '0 0 10px rgba(56, 189, 248, 0.8)',
+                  letterSpacing: "2px",
+                  color: "#ffffff",
+                  textShadow: "0 0 10px rgba(56, 189, 248, 0.8)",
                 }}
               >
                 {state.screen_text || customScreenText}
@@ -578,21 +806,27 @@ export const Esp32View: React.FC = () => {
 
               <div
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  borderTop: '1px solid rgba(56, 189, 248, 0.4)',
-                  paddingTop: '3px',
-                  fontSize: '0.65rem',
-                  color: '#94a3b8',
+                  display: "flex",
+                  justifyContent: "space-between",
+                  borderTop: "1px solid rgba(56, 189, 248, 0.4)",
+                  paddingTop: "3px",
+                  fontSize: "0.65rem",
+                  color: "#94a3b8",
                 }}
               >
-                <span>IP: {state.ip || '192.168.1.46'}</span>
+                <span>IP: {state.ip || "192.168.1.46"}</span>
                 <span>SSD1306</span>
               </div>
             </div>
 
             {/* Custom Text Input Control */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "0.5rem",
+                marginBottom: "0.75rem",
+              }}
+            >
               <input
                 type="text"
                 value={customScreenText}
@@ -600,33 +834,33 @@ export const Esp32View: React.FC = () => {
                 placeholder="Nhập chữ cần hiển thị..."
                 style={{
                   flex: 1,
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.82rem',
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  background: "rgba(0, 0, 0, 0.3)",
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-primary)",
+                  fontSize: "0.82rem",
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSetScreenText(customScreenText);
+                  if (e.key === "Enter") handleSetScreenText(customScreenText);
                 }}
               />
               <button
                 onClick={() => handleSetScreenText(customScreenText)}
                 disabled={updatingScreen || !state.online}
                 style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  fontSize: '0.8rem',
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  fontSize: "0.8rem",
                   fontWeight: 700,
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: 'linear-gradient(135deg, #0284c7, #0369a1)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  whiteSpace: 'nowrap',
+                  border: "none",
+                  cursor: "pointer",
+                  background: "linear-gradient(135deg, #0284c7, #0369a1)",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  whiteSpace: "nowrap",
                 }}
               >
                 <span>Gửi</span>
@@ -634,79 +868,85 @@ export const Esp32View: React.FC = () => {
             </div>
 
             {/* Quick Preset Buttons */}
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-              {['Jerry Khanh', 'Home Assistant', 'AC 24°C Cool'].map((preset) => (
-                <button
-                  key={preset}
-                  onClick={() => {
-                    setCustomScreenText(preset);
-                    handleSetScreenText(preset);
-                  }}
-                  style={{
-                    padding: '4px 9px',
-                    borderRadius: '6px',
-                    fontSize: '0.72rem',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {preset}
-                </button>
-              ))}
+            <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+              {["Jerry Khanh", "Home Assistant", "AC 24°C Cool"].map(
+                (preset) => (
+                  <button
+                    key={preset}
+                    onClick={() => {
+                      setCustomScreenText(preset);
+                      handleSetScreenText(preset);
+                    }}
+                    style={{
+                      padding: "4px 9px",
+                      borderRadius: "6px",
+                      fontSize: "0.72rem",
+                      background: "rgba(255, 255, 255, 0.05)",
+                      border: "1px solid var(--border-subtle)",
+                      color: "var(--text-secondary)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {preset}
+                  </button>
+                ),
+              )}
             </div>
-          </div>
-
-          <div
-            style={{
-              paddingTop: '0.75rem',
-              borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-              marginTop: '1rem',
-              fontSize: '0.74rem',
-              color: 'var(--text-muted)',
-              display: 'flex',
-              justifyContent: 'space-between',
-            }}
-          >
-            <span>Dây cắm: <strong>5V, G, 8(SDA), 9(SCL)</strong></span>
-            <span style={{ color: '#38bdf8' }}>Font Size 2 Centered</span>
           </div>
         </div>
       </div>
 
       {/* 4. Live Activity Logs */}
       <div className="widget-card">
-        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
+        <h3
+          style={{
+            fontSize: "0.95rem",
+            fontWeight: 700,
+            marginBottom: "0.75rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            color: "var(--text-primary)",
+          }}
+        >
           <Activity size={16} color="#10b981" />
           <span>Nhật Ký Tác Vụ Thiết Bị (Live Logs)</span>
         </h3>
 
         <div
           style={{
-            maxHeight: '160px',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.4rem',
-            fontSize: '0.74rem',
+            maxHeight: "160px",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.4rem",
+            fontSize: "0.74rem",
           }}
         >
           {logs.map((log) => (
             <div
               key={log.id}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '5px 10px',
-                borderRadius: '6px',
-                background: 'rgba(0, 0, 0, 0.25)',
-                border: '1px solid rgba(255, 255, 255, 0.04)',
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                padding: "5px 10px",
+                borderRadius: "6px",
+                background: "rgba(0, 0, 0, 0.25)",
+                border: "1px solid rgba(255, 255, 255, 0.04)",
               }}
             >
-              <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace' }}>[{log.time}]</span>
-              <span style={{ color: log.status === 'ok' ? 'var(--text-secondary)' : '#ef4444' }}>
+              <span
+                style={{ color: "var(--text-muted)", fontFamily: "monospace" }}
+              >
+                [{log.time}]
+              </span>
+              <span
+                style={{
+                  color:
+                    log.status === "ok" ? "var(--text-secondary)" : "#ef4444",
+                }}
+              >
                 {log.text}
               </span>
             </div>

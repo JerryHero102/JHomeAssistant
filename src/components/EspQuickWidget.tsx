@@ -120,9 +120,6 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({ onNavigateToEsp 
                 </span>
               ) : null}
             </div>
-            <p className="esp-quick-subtitle">
-              Vi điều khiển ESP32-C3 Super Mini • GPIO 8 Đèn Led & Mở rộng Relay 220V
-            </p>
           </div>
         </div>
 
