@@ -73,7 +73,17 @@ export const Esp32View: React.FC = () => {
   }, [fetchStatus]);
 
   const sendAction = async (
-    action: "ON" | "OFF" | "TOGGLE" | "BLINK" | "RELAY_ON" | "RELAY_OFF" | "RELAY_TOGGLE",
+    action:
+      | "ON"
+      | "OFF"
+      | "TOGGLE"
+      | "BLINK"
+      | "RELAY_ON"
+      | "RELAY_OFF"
+      | "RELAY_TOGGLE"
+      | "AUTO_ON"
+      | "AUTO_OFF"
+      | "AUTO_TOGGLE",
   ) => {
     if (actionLoading) return;
     setActionLoading(true);
@@ -86,8 +96,9 @@ export const Esp32View: React.FC = () => {
     setState((prev) => ({
       ...prev,
       led: action === "ON" ? true : action === "OFF" ? false : action === "TOGGLE" ? !prev.led : prev.led,
-      blink: action === "BLINK" ? !prev.blink : action.startsWith("RELAY") ? prev.blink : false,
+      blink: action === "BLINK" ? !prev.blink : action.startsWith("RELAY") || action.startsWith("AUTO") ? prev.blink : false,
       relay: action === "RELAY_ON" ? true : action === "RELAY_OFF" ? false : action === "RELAY_TOGGLE" ? !prev.relay : prev.relay,
+      auto_fan: action === "AUTO_ON" ? true : action === "AUTO_OFF" ? false : action === "AUTO_TOGGLE" ? !prev.auto_fan : prev.auto_fan,
     }));
 
     try {
@@ -758,19 +769,47 @@ export const Esp32View: React.FC = () => {
                 </div>
               </div>
 
-              {/* Glowing Orb */}
-              <div
-                style={{
-                  width: "18px",
-                  height: "18px",
-                  borderRadius: "50%",
-                  background: state.relay
-                    ? "#10b981"
-                    : "rgba(255, 255, 255, 0.15)",
-                  boxShadow: state.relay ? "0 0 16px #10b981" : "none",
-                  transition: "all 0.3s ease",
-                }}
-              />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    padding: "3px 8px",
+                    borderRadius: "12px",
+                    background:
+                      state.auto_fan !== false
+                        ? "rgba(16, 185, 129, 0.15)"
+                        : "rgba(255, 255, 255, 0.08)",
+                    color:
+                      state.auto_fan !== false
+                        ? "#10b981"
+                        : "var(--text-muted)",
+                    fontWeight: 700,
+                    border: `1px solid ${
+                      state.auto_fan !== false
+                        ? "rgba(16, 185, 129, 0.3)"
+                        : "var(--border-subtle)"
+                    }`,
+                  }}
+                >
+                  {state.auto_fan !== false
+                    ? "AUTO: ≥30°C BẬT | ≤29°C TẮT"
+                    : "THỦ CÔNG"}
+                </span>
+
+                {/* Glowing Orb */}
+                <div
+                  style={{
+                    width: "18px",
+                    height: "18px",
+                    borderRadius: "50%",
+                    background: state.relay
+                      ? "#10b981"
+                      : "rgba(255, 255, 255, 0.15)",
+                    boxShadow: state.relay ? "0 0 16px #10b981" : "none",
+                    transition: "all 0.3s ease",
+                  }}
+                />
+              </div>
             </div>
           </div>
 
@@ -780,7 +819,7 @@ export const Esp32View: React.FC = () => {
               onClick={() => sendAction(state.relay ? "RELAY_OFF" : "RELAY_ON")}
               disabled={!state.online || actionLoading}
               style={{
-                flex: "1 1 140px",
+                flex: "1 1 120px",
                 padding: "11px 16px",
                 borderRadius: "8px",
                 fontSize: "0.88rem",
@@ -806,6 +845,44 @@ export const Esp32View: React.FC = () => {
             </button>
 
             <button
+              onClick={() =>
+                sendAction(
+                  state.auto_fan !== false ? "AUTO_OFF" : "AUTO_ON",
+                )
+              }
+              disabled={!state.online || actionLoading}
+              style={{
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                background:
+                  state.auto_fan !== false
+                    ? "rgba(16, 185, 129, 0.2)"
+                    : "rgba(255, 255, 255, 0.06)",
+                border: `1px solid ${
+                  state.auto_fan !== false
+                    ? "#10b981"
+                    : "var(--border-subtle)"
+                }`,
+                color:
+                  state.auto_fan !== false
+                    ? "#10b981"
+                    : "var(--text-secondary)",
+                cursor: state.online ? "pointer" : "not-allowed",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+              title="Bật/Tắt chế độ tự động theo nhiệt độ"
+            >
+              <Zap size={15} />
+              <span>
+                {state.auto_fan !== false ? "Đang Auto" : "Bật Auto"}
+              </span>
+            </button>
+
+            <button
               onClick={() => sendAction("RELAY_TOGGLE")}
               disabled={!state.online || actionLoading}
               style={{
@@ -823,7 +900,7 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <RefreshCw size={15} />
-              <span>Đảo Trạng Thái</span>
+              <span>Đảo</span>
             </button>
           </div>
         </div>

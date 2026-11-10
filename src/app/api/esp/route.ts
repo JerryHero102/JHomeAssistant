@@ -31,9 +31,9 @@ export async function POST(req: Request) {
       });
     }
 
-    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS', 'SCREEN', 'RELAY_ON', 'RELAY_OFF', 'RELAY_TOGGLE'].includes(action)) {
+    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS', 'SCREEN', 'RELAY_ON', 'RELAY_OFF', 'RELAY_TOGGLE', 'AUTO_ON', 'AUTO_OFF', 'AUTO_TOGGLE'].includes(action)) {
       return NextResponse.json(
-        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS, SCREEN, RELAY_ON/OFF/TOGGLE)' },
+        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS, SCREEN, RELAY_ON/OFF/TOGGLE, AUTO_ON/OFF/TOGGLE)' },
         { status: 400 }
       );
     }

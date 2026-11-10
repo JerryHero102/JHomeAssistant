@@ -17,6 +17,9 @@ export interface EspState {
   oled?: boolean;
   screen_text?: string;
   relay?: boolean;
+  auto_fan?: boolean;
+  temp_on?: number;
+  temp_off?: number;
   temp?: number;
   humidity?: number;
 }
@@ -51,6 +54,8 @@ class EspService {
         } else if (cmd === 'RELAY_ON' || cmd === 'RELAY_OFF' || cmd === 'RELAY_TOGGLE') {
           const act = cmd.replace('RELAY_', '');
           endpoint = `${baseUrl}/api/relay?action=${act}`;
+        } else if (cmd === 'AUTO_ON' || cmd === 'AUTO_OFF' || cmd === 'AUTO_TOGGLE') {
+          endpoint = `${baseUrl}/api/relay?action=${cmd}`;
         } else if (cmd.startsWith('SCREEN:')) {
           const text = encodeURIComponent(cmd.substring(7));
           endpoint = `${baseUrl}/api/screen?text=${text}`;
@@ -83,6 +88,9 @@ class EspService {
             oled: !!json.oled,
             screen_text: json.screen_text || '',
             relay: !!json.relay,
+            auto_fan: typeof json.auto_fan === 'boolean' ? json.auto_fan : undefined,
+            temp_on: typeof json.temp_on === 'number' ? json.temp_on : undefined,
+            temp_off: typeof json.temp_off === 'number' ? json.temp_off : undefined,
             temp: typeof json.temp === 'number' ? json.temp : undefined,
             humidity: typeof json.humidity === 'number' ? json.humidity : undefined,
             success: true,
@@ -119,6 +127,9 @@ class EspService {
                 oled: !!data.oled,
                 screen_text: data.screen_text || '',
                 relay: !!data.relay,
+                auto_fan: typeof data.auto_fan === 'boolean' ? data.auto_fan : undefined,
+                temp_on: typeof data.temp_on === 'number' ? data.temp_on : undefined,
+                temp_off: typeof data.temp_off === 'number' ? data.temp_off : undefined,
                 temp: typeof data.temp === 'number' ? data.temp : undefined,
                 humidity: typeof data.humidity === 'number' ? data.humidity : undefined,
                 success: true,
