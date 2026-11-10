@@ -22,9 +22,18 @@ export async function POST(req: Request) {
     const body = await req.json();
     const action = (body.action || '').toUpperCase();
 
-    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS'].includes(action)) {
+    if (action === 'SCREEN' && body.text) {
+      const result = await espService.executeCommand(`SCREEN:${body.text}`);
+      return NextResponse.json({
+        success: true,
+        message: `Đã cập nhật màn hình OLED: ${body.text}!`,
+        data: result,
+      });
+    }
+
+    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS', 'SCREEN'].includes(action)) {
       return NextResponse.json(
-        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS)' },
+        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS, SCREEN)' },
         { status: 400 }
       );
     }

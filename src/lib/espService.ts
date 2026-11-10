@@ -14,6 +14,8 @@ export interface EspState {
   rssi?: number;
   message?: string;
   success?: boolean;
+  oled?: boolean;
+  screen_text?: string;
 }
 
 const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/esp_bridge.py');
@@ -30,7 +32,7 @@ class EspService {
   /**
    * Execute command via Wi-Fi REST API (Port 80)
    */
-  private async executeViaWifi(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState | null> {
+  private async executeViaWifi(cmd: string): Promise<EspState | null> {
     const urlsToTry = [
       `http://${this.cachedIp}`,
       ESP_MDNS,
@@ -43,6 +45,9 @@ class EspService {
           endpoint = `${baseUrl}/api/led?action=${cmd}`;
         } else if (cmd === 'BLINK') {
           endpoint = `${baseUrl}/api/blink`;
+        } else if (cmd.startsWith('SCREEN:')) {
+          const text = encodeURIComponent(cmd.substring(7));
+          endpoint = `${baseUrl}/api/screen?text=${text}`;
         }
 
         const res = await fetch(endpoint, {
@@ -69,6 +74,8 @@ class EspService {
             ip: json.ip || this.cachedIp,
             ssid: json.ssid || 'Jerry / MAI VAN KHANH',
             rssi: json.rssi || 0,
+            oled: !!json.oled,
+            screen_text: json.screen_text || '',
             success: true,
           };
         }
@@ -82,7 +89,7 @@ class EspService {
   /**
    * Execute command via USB Serial (/dev/ttyACM0)
    */
-  private async executeViaSerial(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState | null> {
+  private async executeViaSerial(cmd: string): Promise<EspState | null> {
     return new Promise((resolve) => {
       execFile(PYTHON_PATH, [BRIDGE_SCRIPT, cmd], { timeout: 2500 }, (error, stdout) => {
         if (!error && stdout) {
@@ -100,6 +107,8 @@ class EspService {
                 ip: data.ip,
                 ssid: data.ssid,
                 rssi: data.rssi,
+                oled: !!data.oled,
+                screen_text: data.screen_text || '',
                 success: true,
               });
               return;
@@ -116,7 +125,7 @@ class EspService {
   /**
    * Main executor with auto-switching (Serial <-> Wi-Fi)
    */
-  async executeCommand(cmd: 'STATUS' | 'ON' | 'OFF' | 'TOGGLE' | 'BLINK'): Promise<EspState> {
+  async executeCommand(cmd: string): Promise<EspState> {
     const task = async (): Promise<EspState> => {
       // 1. Thử qua Wi-Fi trước (để bạn có thể rút cáp USB đặt mạch bất cứ đâu)
       const wifiResult = await this.executeViaWifi(cmd);

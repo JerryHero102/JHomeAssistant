@@ -37,6 +37,8 @@ export const Esp32View: React.FC = () => {
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
   const [copiedApi, setCopiedApi] = useState<boolean>(false);
+  const [customScreenText, setCustomScreenText] = useState<string>('Jerry Khanh');
+  const [updatingScreen, setUpdatingScreen] = useState<boolean>(false);
 
   // Virtual 220V Relay switches
   const [relay1, setRelay1] = useState<boolean>(false);
@@ -104,6 +106,32 @@ export const Esp32View: React.FC = () => {
       addLog(`Lỗi gửi lệnh [${action}]: ${error.message}`, 'err');
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleSetScreenText = async (text: string) => {
+    if (!text.trim() || updatingScreen) return;
+    setUpdatingScreen(true);
+    sounds.playTabSwitch();
+    addLog(`Đang gửi chữ "${text}" lên màn hình OLED...`);
+
+    try {
+      const res = await fetch('/api/esp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'SCREEN', text }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        addLog(`Đã cập nhật màn hình OLED: "${text}"`, 'ok');
+        await fetchStatus();
+      } else {
+        addLog(`Lỗi gửi chữ: ${json.message || 'Thất bại'}`, 'err');
+      }
+    } catch {
+      addLog('Lỗi kết nối khi gửi lệnh màn hình', 'err');
+    } finally {
+      setUpdatingScreen(false);
     }
   };
 
@@ -425,6 +453,199 @@ export const Esp32View: React.FC = () => {
           </div>
         </div>
 
+        {/* OLED 0.96" Display Controller Card */}
+        <div
+          className="widget-card"
+          style={{
+            border: '1px solid rgba(56, 189, 248, 0.4)',
+            boxShadow: '0 8px 30px rgba(56, 189, 248, 0.12)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    background: 'rgba(56, 189, 248, 0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '1px solid rgba(56, 189, 248, 0.4)',
+                  }}
+                >
+                  <Radio size={20} color="#38bdf8" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                    Màn Hình OLED 0.96&quot; SSD1306
+                  </h3>
+                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>
+                    I2C (SDA: GPIO 8 • SCL: GPIO 9) • 0x3C
+                  </span>
+                </div>
+              </div>
+
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  padding: '3px 8px',
+                  borderRadius: '12px',
+                  background: 'rgba(16, 185, 129, 0.15)',
+                  color: '#10b981',
+                  fontWeight: 700,
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                }}
+              >
+                ● Hoạt Động
+              </span>
+            </div>
+
+            {/* Simulated Physical Screen Canvas */}
+            <div
+              style={{
+                width: '100%',
+                background: '#020617',
+                borderRadius: '8px',
+                border: '2px solid rgba(56, 189, 248, 0.6)',
+                padding: '8px 12px',
+                boxShadow: 'inset 0 0 15px rgba(56, 189, 248, 0.15), 0 0 10px rgba(56, 189, 248, 0.2)',
+                fontFamily: 'monospace',
+                color: '#38bdf8',
+                marginBottom: '1rem',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  borderBottom: '1px solid rgba(56, 189, 248, 0.4)',
+                  paddingBottom: '3px',
+                  fontSize: '0.65rem',
+                  letterSpacing: '1px',
+                }}
+              >
+                <span>SMART HOME HUB</span>
+                <span>0x3C</span>
+              </div>
+
+              <div
+                style={{
+                  padding: '12px 0',
+                  textAlign: 'center',
+                  fontSize: '1.25rem',
+                  fontWeight: 800,
+                  letterSpacing: '2px',
+                  color: '#ffffff',
+                  textShadow: '0 0 10px rgba(56, 189, 248, 0.8)',
+                }}
+              >
+                {state.screen_text || customScreenText}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  borderTop: '1px solid rgba(56, 189, 248, 0.4)',
+                  paddingTop: '3px',
+                  fontSize: '0.65rem',
+                  color: '#94a3b8',
+                }}
+              >
+                <span>IP: {state.ip || '192.168.1.46'}</span>
+                <span>SSD1306</span>
+              </div>
+            </div>
+
+            {/* Custom Text Input Control */}
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              <input
+                type="text"
+                value={customScreenText}
+                onChange={(e) => setCustomScreenText(e.target.value)}
+                placeholder="Nhập chữ cần hiển thị..."
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  background: 'rgba(0, 0, 0, 0.3)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.82rem',
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSetScreenText(customScreenText);
+                }}
+              />
+              <button
+                onClick={() => handleSetScreenText(customScreenText)}
+                disabled={updatingScreen || !state.online}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                  background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>Gửi</span>
+              </button>
+            </div>
+
+            {/* Quick Preset Buttons */}
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {['Jerry Khanh', 'Home Assistant', 'AC 24°C Cool'].map((preset) => (
+                <button
+                  key={preset}
+                  onClick={() => {
+                    setCustomScreenText(preset);
+                    handleSetScreenText(preset);
+                  }}
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    fontSize: '0.72rem',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            style={{
+              paddingTop: '0.75rem',
+              borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+              marginTop: '1rem',
+              fontSize: '0.74rem',
+              color: 'var(--text-muted)',
+              display: 'flex',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>Dây cắm: <strong>5V, G, 8(SDA), 9(SCL)</strong></span>
+            <span style={{ color: '#38bdf8' }}>Font Size 2 Centered</span>
+          </div>
+        </div>
+
         {/* 220V Relay Expansion Simulation */}
         <div className="widget-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
@@ -591,17 +812,17 @@ export const Esp32View: React.FC = () => {
         </h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 8</span>
+          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+            <span style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 8 & 9 (ĐANG KẾT NỐI)</span>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Đèn LED Xanh Onboard (Active LOW)
+              I2C (SDA: Dây đỏ, SCL: Dây nâu) Màn hình OLED SSD1306
             </div>
           </div>
 
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#10b981', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 0 & 1</span>
+            <span style={{ color: '#ec4899', fontWeight: 700, fontSize: '0.82rem' }}>5V & GND (NGUỒN MÀN HÌNH)</span>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              ADC1 / Cảm biến nhiệt DHT11 / DHT22
+              VCC (Dây cam) • GND (Dây vàng)
             </div>
           </div>
 
@@ -613,9 +834,9 @@ export const Esp32View: React.FC = () => {
           </div>
 
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ color: '#ec4899', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 4 & 5</span>
+            <span style={{ color: '#10b981', fontWeight: 700, fontSize: '0.82rem' }}>GPIO 0 & 1 / 4 & 5</span>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              I2C (SDA/SCL) Màn hình OLED hiển thị
+              ADC1 / Cảm biến nhiệt độ, độ ẩm hoặc I2C mở rộng
             </div>
           </div>
         </div>
