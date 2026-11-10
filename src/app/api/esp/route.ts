@@ -31,14 +31,14 @@ export async function POST(req: Request) {
       });
     }
 
-    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS', 'SCREEN'].includes(action)) {
+    if (!['ON', 'OFF', 'TOGGLE', 'BLINK', 'STATUS', 'SCREEN', 'RELAY_ON', 'RELAY_OFF', 'RELAY_TOGGLE'].includes(action)) {
       return NextResponse.json(
-        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS, SCREEN)' },
+        { success: false, message: 'Lệnh không hợp lệ (hỗ trợ ON, OFF, TOGGLE, BLINK, STATUS, SCREEN, RELAY_ON/OFF/TOGGLE)' },
         { status: 400 }
       );
     }
 
-    const result = await espService.executeCommand(action as 'ON' | 'OFF' | 'TOGGLE' | 'BLINK' | 'STATUS');
+    const result = await espService.executeCommand(action);
     return NextResponse.json({
       success: true,
       message: `Đã thực thi lệnh ${action} trên ESP32!`,

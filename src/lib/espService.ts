@@ -16,6 +16,7 @@ export interface EspState {
   success?: boolean;
   oled?: boolean;
   screen_text?: string;
+  relay?: boolean;
   temp?: number;
   humidity?: number;
 }
@@ -47,6 +48,9 @@ class EspService {
           endpoint = `${baseUrl}/api/led?action=${cmd}`;
         } else if (cmd === 'BLINK') {
           endpoint = `${baseUrl}/api/blink`;
+        } else if (cmd === 'RELAY_ON' || cmd === 'RELAY_OFF' || cmd === 'RELAY_TOGGLE') {
+          const act = cmd.replace('RELAY_', '');
+          endpoint = `${baseUrl}/api/relay?action=${act}`;
         } else if (cmd.startsWith('SCREEN:')) {
           const text = encodeURIComponent(cmd.substring(7));
           endpoint = `${baseUrl}/api/screen?text=${text}`;
@@ -78,6 +82,7 @@ class EspService {
             rssi: json.rssi || 0,
             oled: !!json.oled,
             screen_text: json.screen_text || '',
+            relay: !!json.relay,
             temp: typeof json.temp === 'number' ? json.temp : undefined,
             humidity: typeof json.humidity === 'number' ? json.humidity : undefined,
             success: true,
@@ -113,6 +118,7 @@ class EspService {
                 rssi: data.rssi,
                 oled: !!data.oled,
                 screen_text: data.screen_text || '',
+                relay: !!data.relay,
                 temp: typeof data.temp === 'number' ? data.temp : undefined,
                 humidity: typeof data.humidity === 'number' ? data.humidity : undefined,
                 success: true,

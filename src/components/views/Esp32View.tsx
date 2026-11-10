@@ -72,19 +72,22 @@ export const Esp32View: React.FC = () => {
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
-  const sendAction = async (action: "ON" | "OFF" | "TOGGLE" | "BLINK") => {
+  const sendAction = async (
+    action: "ON" | "OFF" | "TOGGLE" | "BLINK" | "RELAY_ON" | "RELAY_OFF" | "RELAY_TOGGLE",
+  ) => {
     if (actionLoading) return;
     setActionLoading(true);
 
-    if (action === "ON") sounds.playPowerOn();
-    else if (action === "OFF") sounds.playPowerOff();
+    if (action === "ON" || action === "RELAY_ON") sounds.playPowerOn();
+    else if (action === "OFF" || action === "RELAY_OFF") sounds.playPowerOff();
     else sounds.playModeChime();
 
     // Optimistic UI update
     setState((prev) => ({
       ...prev,
-      led: action === "ON" ? true : action === "OFF" ? false : !prev.led,
-      blink: action === "BLINK" ? !prev.blink : false,
+      led: action === "ON" ? true : action === "OFF" ? false : action === "TOGGLE" ? !prev.led : prev.led,
+      blink: action === "BLINK" ? !prev.blink : action.startsWith("RELAY") ? prev.blink : false,
+      relay: action === "RELAY_ON" ? true : action === "RELAY_OFF" ? false : action === "RELAY_TOGGLE" ? !prev.relay : prev.relay,
     }));
 
     try {
@@ -661,6 +664,149 @@ export const Esp32View: React.FC = () => {
 
             <button
               onClick={() => sendAction("TOGGLE")}
+              disabled={!state.online || actionLoading}
+              style={{
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                background: "rgba(255, 255, 255, 0.06)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--text-primary)",
+                cursor: state.online ? "pointer" : "not-allowed",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <RefreshCw size={15} />
+              <span>Đảo Trạng Thái</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Hardware 5V Relay (GPIO 2) Control Box */}
+        <div
+          className="widget-card"
+          style={{
+            border: state.relay
+              ? "1px solid rgba(16, 185, 129, 0.4)"
+              : "1px solid var(--border-subtle)",
+            boxShadow: state.relay
+              ? "0 8px 30px rgba(16, 185, 129, 0.12)"
+              : "var(--shadow-card)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "1rem",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
+                <div
+                  style={{
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "10px",
+                    background: state.relay
+                      ? "rgba(16, 185, 129, 0.25)"
+                      : "rgba(255, 255, 255, 0.05)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  <Power
+                    size={20}
+                    color={state.relay ? "#10b981" : "var(--text-muted)"}
+                  />
+                </div>
+                <div>
+                  <h3
+                    style={{
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      margin: 0,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    Rơ-le Phụ Tải (GPIO 2)
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: state.relay ? "#10b981" : "var(--text-muted)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {state.relay ? "ĐANG ĐÓNG (BẬT)" : "ĐANG NGẮT (TẮT)"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Glowing Orb */}
+              <div
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  borderRadius: "50%",
+                  background: state.relay
+                    ? "#10b981"
+                    : "rgba(255, 255, 255, 0.15)",
+                  boxShadow: state.relay ? "0 0 16px #10b981" : "none",
+                  transition: "all 0.3s ease",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+            <button
+              onClick={() => sendAction(state.relay ? "RELAY_OFF" : "RELAY_ON")}
+              disabled={!state.online || actionLoading}
+              style={{
+                flex: "1 1 140px",
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
+                fontWeight: 700,
+                border: "none",
+                cursor: state.online ? "pointer" : "not-allowed",
+                background: state.relay
+                  ? "linear-gradient(135deg, #ef4444, #dc2626)"
+                  : "linear-gradient(135deg, #10b981, #059669)",
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                boxShadow: state.relay
+                  ? "0 4px 14px rgba(239, 68, 68, 0.3)"
+                  : "0 4px 14px rgba(16, 185, 129, 0.3)",
+                transition: "all 0.2s ease",
+              }}
+            >
+              <Power size={16} />
+              <span>{state.relay ? "TẮT RƠ-LE" : "BẬT RƠ-LE"}</span>
+            </button>
+
+            <button
+              onClick={() => sendAction("RELAY_TOGGLE")}
               disabled={!state.online || actionLoading}
               style={{
                 padding: "11px 16px",
