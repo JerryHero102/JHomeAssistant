@@ -29,6 +29,8 @@ export const Esp32View: React.FC = () => {
     transport: "wifi_lan",
     ssid: "MAI VAN KHANH",
     rssi: -61,
+    relay: false,
+    auto_fan: false,
   });
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -98,7 +100,7 @@ export const Esp32View: React.FC = () => {
       led: action === "ON" ? true : action === "OFF" ? false : action === "TOGGLE" ? !prev.led : prev.led,
       blink: action === "BLINK" ? !prev.blink : action.startsWith("RELAY") || action.startsWith("AUTO") ? prev.blink : false,
       relay: action === "RELAY_ON" ? true : action === "RELAY_OFF" ? false : action === "RELAY_TOGGLE" ? !prev.relay : prev.relay,
-      auto_fan: action === "AUTO_ON" ? true : action === "AUTO_OFF" ? false : action === "AUTO_TOGGLE" ? !prev.auto_fan : prev.auto_fan,
+      auto_fan: action === "AUTO_ON" ? true : action === "AUTO_OFF" || action === "RELAY_OFF" ? false : action === "AUTO_TOGGLE" ? !prev.auto_fan : prev.auto_fan,
     }));
 
     try {
@@ -776,22 +778,22 @@ export const Esp32View: React.FC = () => {
                     padding: "3px 8px",
                     borderRadius: "12px",
                     background:
-                      state.auto_fan !== false
+                      state.auto_fan
                         ? "rgba(16, 185, 129, 0.15)"
                         : "rgba(255, 255, 255, 0.08)",
                     color:
-                      state.auto_fan !== false
+                      state.auto_fan
                         ? "#10b981"
                         : "var(--text-muted)",
                     fontWeight: 700,
                     border: `1px solid ${
-                      state.auto_fan !== false
+                      state.auto_fan
                         ? "rgba(16, 185, 129, 0.3)"
                         : "var(--border-subtle)"
                     }`,
                   }}
                 >
-                  {state.auto_fan !== false
+                  {state.auto_fan
                     ? "AUTO: ≥30°C BẬT | ≤29°C TẮT"
                     : "THỦ CÔNG"}
                 </span>
@@ -847,7 +849,7 @@ export const Esp32View: React.FC = () => {
             <button
               onClick={() =>
                 sendAction(
-                  state.auto_fan !== false ? "AUTO_OFF" : "AUTO_ON",
+                  state.auto_fan ? "AUTO_OFF" : "AUTO_ON",
                 )
               }
               disabled={!state.online || actionLoading}
@@ -857,28 +859,28 @@ export const Esp32View: React.FC = () => {
                 fontSize: "0.88rem",
                 fontWeight: 600,
                 background:
-                  state.auto_fan !== false
+                  state.auto_fan
                     ? "rgba(16, 185, 129, 0.2)"
                     : "rgba(255, 255, 255, 0.06)",
                 border: `1px solid ${
-                  state.auto_fan !== false
+                  state.auto_fan
                     ? "#10b981"
                     : "var(--border-subtle)"
                 }`,
                 color:
-                  state.auto_fan !== false
+                  state.auto_fan
                     ? "#10b981"
                     : "var(--text-secondary)",
                 cursor: state.online ? "pointer" : "not-allowed",
                 display: "flex",
                 alignItems: "center",
+                justifyContent: "center",
                 gap: "6px",
               }}
-              title="Bật/Tắt chế độ tự động theo nhiệt độ"
             >
-              <Zap size={15} />
+              <Cpu size={15} />
               <span>
-                {state.auto_fan !== false ? "Đang Auto" : "Bật Auto"}
+                {state.auto_fan ? "Đang Auto" : "Bật Auto"}
               </span>
             </button>
 
