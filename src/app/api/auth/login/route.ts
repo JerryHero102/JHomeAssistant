@@ -1,92 +1,79 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { hashEmail, verifyPassword } from '@/lib/crypto';
-import { createSession, AUTH_COOKIE_NAME } from '@/lib/auth';
-import { checkRateLimit, recordFailedAttempt, recordSuccessfulLogin, logAuthAudit } from '@/lib/rateLimit';
+import {
+  AUTH_COOKIE_NAME,
+  createSession,
+  validateMasterPassword,
+  checkBruteForceLock,
+  recordAuthAttempt,
+} from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
-  const userAgent = req.headers.get('user-agent') || '';
+  const forwarded = req.headers.get('x-forwarded-for');
+  const ip = forwarded ? forwarded.split(',')[0].trim() : '127.0.0.1';
 
   try {
-    const body = await req.json();
-    const { email, password } = body;
-
-    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+    // 1. Check IP rate-limiting & brute force lock
+    const bruteLock = checkBruteForceLock(ip);
+    if (!bruteLock.allowed) {
       return NextResponse.json(
-        { success: false, message: 'Vui lòng nhập đầy đủ Email và Mật khẩu' },
+        {
+          success: false,
+          message: `IP đã bị khóa tạm thời ${bruteLock.remainingLockMinutes || 15} phút do nhập sai quá 5 lần. Vui lòng thử lại sau!`,
+        },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const { password } = body;
+
+    if (!password || typeof password !== 'string' || !password.trim()) {
+      return NextResponse.json(
+        { success: false, message: 'Vui lòng nhập Khóa Quản Trị (Master Key).' },
         { status: 400 }
       );
     }
 
-    const emailHash = hashEmail(email);
+    // 2. Validate Master Password with timing-safe comparison
+    const isValid = validateMasterPassword(password.trim());
 
-    // 1. Check Rate Limiting & Lockout
-    const rateCheck = await checkRateLimit(ip, emailHash);
-    if (!rateCheck.allowed) {
-      await logAuthAudit('rate_limited', ip, userAgent, null, { emailHash });
+    if (!isValid) {
+      recordAuthAttempt(ip, false);
+      const updatedLock = checkBruteForceLock(ip);
+      if (!updatedLock.allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Sai mật khẩu quá 5 lần! IP đã bị khóa 15 phút để bảo vệ hệ thống.',
+          },
+          { status: 429 }
+        );
+      }
+
       return NextResponse.json(
         {
           success: false,
-          message: 'Tài khoản hoặc IP đã bị tạm khóa 15 phút do nhập sai mật khẩu quá 5 lần liên tiếp để bảo vệ an ninh!',
-          lockedUntil: rateCheck.lockedUntil,
+          message: 'Khóa Quản Trị (Master Key) không chính xác!',
         },
-        { status: 429 }
-      );
-    }
-
-    // 2. Query user by blind index email hash
-    const userRes = await db.query(
-      'SELECT id, password_hash, full_name, role, locked_until FROM users WHERE email_hash = $1',
-      [emailHash]
-    );
-
-    if (userRes.rows.length === 0) {
-      await recordFailedAttempt(emailHash, ip, userAgent);
-      return NextResponse.json(
-        { success: false, message: 'Email hoặc Mật khẩu không chính xác' },
         { status: 401 }
       );
     }
 
-    const user = userRes.rows[0];
+    // 3. Success: Reset rate limit & create JWT session
+    recordAuthAttempt(ip, true);
+    const { token, expiresAt } = await createSession('master_admin', 'admin', 'Jerry Khanh');
 
-    // Check if account is locked
-    if (user.locked_until && new Date(user.locked_until) > new Date()) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Tài khoản đang bị tạm khóa để bảo vệ an ninh. Vui lòng thử lại sau!',
-        },
-        { status: 429 }
-      );
-    }
-
-    // 3. Verify Password Hash (Bcrypt)
-    const isMatch = await verifyPassword(password, user.password_hash);
-    if (!isMatch) {
-      await recordFailedAttempt(emailHash, ip, userAgent);
-      return NextResponse.json(
-        { success: false, message: 'Email hoặc Mật khẩu không chính xác' },
-        { status: 401 }
-      );
-    }
-
-    // 4. Successful Authentication: Reset attempts & Create Session
-    await recordSuccessfulLogin(user.id, emailHash, ip, userAgent);
-    const { token, expiresAt } = await createSession(user.id, user.role, user.full_name, ip, userAgent);
-
-    // 5. Set Secure HttpOnly Cookie
+    // 4. Set HttpOnly secure session cookie
     const isProduction = process.env.NODE_ENV === 'production';
     const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.nextUrl.protocol === 'https:';
 
     const response = NextResponse.json({
       success: true,
-      message: 'Đăng nhập thành công!',
+      message: 'Mở khóa hệ thống thành công!',
       user: {
-        id: user.id,
-        fullName: user.full_name,
-        role: user.role,
+        id: 'master_admin',
+        fullName: 'Jerry Khanh',
+        role: 'admin',
       },
     });
 
@@ -95,16 +82,16 @@ export async function POST(req: NextRequest) {
       value: token,
       httpOnly: true,
       secure: isProduction || isHttps,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       expires: expiresAt,
     });
 
     return response;
-  } catch (err) {
-    console.error('[Login API] Error:', err);
+  } catch (err: any) {
+    console.error('Lỗi xử lý đăng nhập Master Key:', err);
     return NextResponse.json(
-      { success: false, message: 'Đã xảy ra lỗi hệ thống khi xử lý đăng nhập' },
+      { success: false, message: 'Lỗi máy chủ khi xác thực. Vui lòng thử lại!' },
       { status: 500 }
     );
   }

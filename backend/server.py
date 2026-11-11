@@ -18,6 +18,7 @@ from typing import Optional, Dict, Any, List
 
 import psutil
 import httpx
+import hmac
 from fastapi import FastAPI, Request, Response, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -558,33 +559,44 @@ async def post_schedules(req: Request):
 # ═══════════════════════════════════════════════════════════════════════════
 # 6. /api/auth (Session Management)
 # ═══════════════════════════════════════════════════════════════════════════
+MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "huhgoj-vikjyx-Dezxi1")
+
 @app.get("/api/auth/me")
 async def auth_me():
     return {
         "success": True,
         "user": {
-            "id": "1",
+            "id": "master_admin",
             "name": "Jerry Khanh",
-            "email": "jerry@home.local",
             "role": "admin"
         }
     }
 
 @app.post("/api/auth/login")
-async def auth_login(response: Response):
+async def auth_login(request: Request, response: Response):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    password = body.get("password", "")
+    if not password or not hmac.compare_digest(str(password), MASTER_PASSWORD):
+        response.status_code = 401
+        return {"success": False, "message": "Khóa Quản Trị (Master Key) không chính xác!"}
+
     response.set_cookie(
         key="ha_auth_session",
-        value="authenticated_session_token_2026",
+        value="authenticated_master_key_session",
         httponly=True,
         samesite="lax",
         max_age=60*60*24*30
     )
     return {
         "success": True,
+        "message": "Xác thực Master Key thành công!",
         "user": {
-            "id": "1",
+            "id": "master_admin",
             "name": "Jerry Khanh",
-            "email": "jerry@home.local"
+            "role": "admin"
         }
     }
 

@@ -29,6 +29,7 @@ yarn-error.log*
 .env*.local
 .env.development
 .env.production
+.rate_limits.json
 *.sql
 *.tar.gz
 

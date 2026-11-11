@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Lock,
-  Mail,
+  KeyRound,
   Eye,
   EyeOff,
   ShieldCheck,
@@ -12,11 +11,11 @@ import {
   AlertCircle,
   Home,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -25,8 +24,8 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError('Vui lòng điền đầy đủ Email và Mật khẩu.');
+    if (!password.trim()) {
+      setError('Vui lòng nhập Khóa Quản Trị (Master Key).');
       return;
     }
 
@@ -38,7 +37,6 @@ export default function LoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email.trim(),
           password: password.trim(),
         }),
       });
@@ -46,16 +44,16 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (data.success) {
-        setSuccess('Đăng nhập thành công! Đang chuyển hướng...');
+        setSuccess('Mở khóa thành công! Đang chuyển hướng vào hệ thống...');
         setTimeout(() => {
           router.push('/');
           router.refresh();
-        }, 600);
+        }, 500);
       } else {
-        setError(data.message || 'Email hoặc mật khẩu không chính xác.');
+        setError(data.message || 'Khóa Quản Trị không chính xác.');
       }
     } catch {
-      setError('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại mạng!');
+      setError('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại dịch vụ!');
     } finally {
       setLoading(false);
     }
@@ -70,7 +68,7 @@ export default function LoginPage() {
             <Home size={28} />
           </div>
           <h1 className="login-brand-title">Server Home Assistant</h1>
-          <p className="login-brand-sub">Đăng nhập để điều khiển hệ thống thiết bị và máy chủ</p>
+          <p className="login-brand-sub">Hệ Thống Nhà Thông Minh • Xác Thực Khóa Quản Trị</p>
         </div>
 
         {/* Alerts */}
@@ -88,43 +86,29 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Login Form */}
+        {/* Master Password Login Form */}
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-input-group">
-            <label htmlFor="email">Địa Chỉ Email</label>
+            <label htmlFor="master-key">Mật Khẩu Quản Trị (Master Key)</label>
             <div className="input-with-icon">
-              <Mail size={18} className="input-icon" />
+              <KeyRound size={18} className="input-icon" />
               <input
-                id="email"
-                type="email"
-                placeholder="Nhập email của bạn..."
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                autoFocus
-              />
-            </div>
-          </div>
-
-          <div className="login-input-group">
-            <label htmlFor="password">Mật Khẩu</label>
-            <div className="input-with-icon">
-              <Lock size={18} className="input-icon" />
-              <input
-                id="password"
+                id="master-key"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Nhập mật khẩu bảo vệ..."
+                placeholder="Nhập khóa quản trị hệ thống..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete="current-password"
+                autoFocus
+                disabled={loading}
               />
               <button
                 type="button"
                 className="password-toggle-btn"
                 onClick={() => setShowPassword(!showPassword)}
                 title={showPassword ? 'Ẩn mật khẩu' : 'Xem mật khẩu'}
+                tabIndex={-1}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -139,18 +123,28 @@ export default function LoginPage() {
             {loading ? (
               <>
                 <Loader2 size={18} className="spin-icon" />
-                <span>Đang Xác Thực...</span>
+                <span>Đang Xác Thực Khóa...</span>
               </>
             ) : (
-              <span>Đăng Nhập Vào Hệ Thống</span>
+              <>
+                <Lock size={18} />
+                <span>Mở Khóa Hệ Thống</span>
+              </>
             )}
           </button>
         </form>
 
-        {/* Security Footer Notice */}
-        <div className="login-security-notice">
-          <ShieldCheck size={16} color="#10b981" />
-          <span>Mã hóa AES-256 • JWT HttpOnly • Chống tấn công Brute-force</span>
+        {/* Security Notice */}
+        <div className="login-security-notice" style={{ flexDirection: 'column', gap: '0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <ShieldCheck size={16} color="#10b981" />
+            <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Bảo Mật Tuyệt Đối • Mã Hóa JWT • Chống Brute-force
+            </span>
+          </div>
+          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+            Hệ thống đã khóa hoàn toàn tính năng tạo tài khoản và đặt lại mật khẩu mới.
+          </span>
         </div>
       </div>
     </div>

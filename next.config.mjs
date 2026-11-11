@@ -10,14 +10,44 @@ const nextConfig = {
     '192.168.1.26:3000',
   ],
   async rewrites() {
-    return {
-      beforeFiles: [
-        {
-          source: '/api/:path*',
-          destination: 'http://127.0.0.1:8000/api/:path*',
-        },
-      ],
-    };
+    return [
+      {
+        source: '/api/devices/:path*',
+        destination: 'http://127.0.0.1:8000/api/devices/:path*',
+      },
+      {
+        source: '/api/devices',
+        destination: 'http://127.0.0.1:8000/api/devices',
+      },
+      {
+        source: '/api/control/:path*',
+        destination: 'http://127.0.0.1:8000/api/control/:path*',
+      },
+      {
+        source: '/api/control',
+        destination: 'http://127.0.0.1:8000/api/control',
+      },
+      {
+        source: '/api/esp/:path*',
+        destination: 'http://127.0.0.1:8000/api/esp/:path*',
+      },
+      {
+        source: '/api/esp',
+        destination: 'http://127.0.0.1:8000/api/esp',
+      },
+      {
+        source: '/api/system/:path*',
+        destination: 'http://127.0.0.1:8000/api/system/:path*',
+      },
+      {
+        source: '/api/schedules/:path*',
+        destination: 'http://127.0.0.1:8000/api/schedules/:path*',
+      },
+      {
+        source: '/api/schedules',
+        destination: 'http://127.0.0.1:8000/api/schedules',
+      },
+    ];
   },
   async headers() {
     return [
