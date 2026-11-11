@@ -133,8 +133,10 @@ async def on_shutdown():
 async def background_sync_loop():
     """Sync hardware states periodically without blocking HTTP endpoints"""
     global ac_cache, current_ac_ip, esp_cache
+    ac_sync_counter = 0
+
     while True:
-        # 1. Sync ESP32
+        # 1. Sync ESP32 (every 4s)
         try:
             if http_client:
                 r = await http_client.get(
@@ -149,21 +151,29 @@ async def background_sync_loop():
         except Exception:
             esp_cache["online"] = False
 
-        # 2. Sync Comfee AC
-        try:
-            async with ac_lock:
-                dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
-                current_ac_ip = active_ip
-                fresh_ac = lan_bridge.build_device_dict(dev, active_ip)
-                if fresh_ac.get("success"):
-                    # Preserve additional UI fields
-                    fresh_ac["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                    fresh_ac["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                    fresh_ac["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                    fresh_ac["connectionType"] = "midea_cloud"
-                    ac_cache.update(fresh_ac)
-        except Exception:
-            pass
+        # 2. Sync Comfee AC gently (every 30s) to avoid overwhelming AC Wi-Fi chip
+        ac_sync_counter += 1
+        if ac_sync_counter >= 7:
+            ac_sync_counter = 0
+            try:
+                async with ac_lock:
+                    dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
+                    try:
+                        current_ac_ip = active_ip
+                        fresh_ac = lan_bridge.build_device_dict(dev, active_ip)
+                        if fresh_ac.get("success"):
+                            fresh_ac["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
+                            fresh_ac["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
+                            fresh_ac["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
+                            fresh_ac["connectionType"] = "midea_cloud"
+                            ac_cache.update(fresh_ac)
+                    finally:
+                        try:
+                            dev._lan._disconnect()
+                        except Exception:
+                            pass
+            except Exception:
+                pass
 
         # 3. Collect System Metrics History
         try:
@@ -184,7 +194,7 @@ async def background_sync_loop():
         except Exception:
             pass
 
-        await asyncio.sleep(5)
+        await asyncio.sleep(4)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -197,20 +207,26 @@ async def get_devices(force: bool = False, refresh: bool = False):
         try:
             async with ac_lock:
                 dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
-                current_ac_ip = active_ip
-                fresh = lan_bridge.build_device_dict(dev, active_ip)
-                if fresh.get("success"):
-                    fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                    fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                    fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                    fresh["connectionType"] = "midea_cloud"
-                    ac_cache.update(fresh)
-                    return {
-                        "success": True,
-                        "devices": [ac_cache],
-                        "refreshed": True,
-                        "message": "Đã cập nhật dữ liệu mới nhất từ máy lạnh Comfee!",
-                    }
+                try:
+                    current_ac_ip = active_ip
+                    fresh = lan_bridge.build_device_dict(dev, active_ip)
+                    if fresh.get("success"):
+                        fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
+                        fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
+                        fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
+                        fresh["connectionType"] = "midea_cloud"
+                        ac_cache.update(fresh)
+                        return {
+                            "success": True,
+                            "devices": [ac_cache],
+                            "refreshed": True,
+                            "message": "Đã cập nhật dữ liệu mới nhất từ máy lạnh Comfee!",
+                        }
+                finally:
+                    try:
+                        dev._lan._disconnect()
+                    except Exception:
+                        pass
         except Exception as e:
             pass
 
@@ -236,40 +252,47 @@ async def post_control(body: ControlBody):
     try:
         async with ac_lock:
             dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
-            current_ac_ip = active_ip
+            try:
+                current_ac_ip = active_ip
 
-            if "power" in updates:
-                dev.power_state = bool(updates["power"])
-            if "targetTemp" in updates:
-                dev.target_temperature = float(updates["targetTemp"])
-            if "mode" in updates:
-                dev.operational_mode = lan_bridge.to_mode_enum(updates["mode"])
-            if "fanSpeed" in updates:
-                dev.fan_speed = lan_bridge.to_fan_enum(updates["fanSpeed"])
-            if "eco" in updates:
-                dev.eco = bool(updates["eco"])
-            if "turbo" in updates:
-                dev.turbo = bool(updates["turbo"])
-            if "sleep" in updates:
-                dev.sleep = bool(updates["sleep"])
-            if "screenDisplay" in updates:
-                dev.display_on = bool(updates["screenDisplay"])
-            if "swingVertical" in updates:
-                dev.swing_mode = lan_bridge.AC.SwingMode.VERTICAL if updates["swingVertical"] else lan_bridge.AC.SwingMode.OFF
+                if "power" in updates:
+                    dev.power_state = bool(updates["power"])
+                if "targetTemp" in updates:
+                    dev.target_temperature = float(updates["targetTemp"])
+                if "mode" in updates:
+                    dev.operational_mode = lan_bridge.to_mode_enum(updates["mode"])
+                if "fanSpeed" in updates:
+                    dev.fan_speed = lan_bridge.to_fan_enum(updates["fanSpeed"])
+                if "eco" in updates:
+                    dev.eco = bool(updates["eco"])
+                if "turbo" in updates:
+                    dev.turbo = bool(updates["turbo"])
+                if "sleep" in updates:
+                    dev.sleep = bool(updates["sleep"])
+                if "screenDisplay" in updates:
+                    dev.display_on = bool(updates["screenDisplay"])
+                if "swingVertical" in updates:
+                    dev.swing_mode = lan_bridge.AC.SwingMode.VERTICAL if updates["swingVertical"] else lan_bridge.AC.SwingMode.OFF
 
-            dev.beep = True
-            await asyncio.wait_for(dev.apply(), timeout=5.0)
-            await asyncio.sleep(0.25)
-            await asyncio.wait_for(dev.refresh(), timeout=4.0)
+                dev.beep = True
+                await asyncio.wait_for(dev.apply(), timeout=5.0)
+                await asyncio.sleep(0.3)
+                await asyncio.wait_for(dev.refresh(), timeout=4.0)
 
-            fresh = lan_bridge.build_device_dict(dev, active_ip)
-            if fresh.get("success"):
-                fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                fresh["connectionType"] = "midea_cloud"
-                ac_cache.update(fresh)
-                sync_source = "lan_hardware"
+                fresh = lan_bridge.build_device_dict(dev, active_ip)
+                if fresh.get("success"):
+                    fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
+                    fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
+                    fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
+                    fresh["connectionType"] = "midea_cloud"
+                    ac_cache.update(fresh)
+                    sync_source = "lan_hardware"
+                    print(f"[CONTROL-SUCCESS] Da gui lenh thanh cong toi may lanh! Power: {dev.power_state}, Temp: {dev.target_temperature}")
+            finally:
+                try:
+                    dev._lan._disconnect()
+                except Exception:
+                    pass
 
     except Exception as e:
         print(f"[CONTROL-WARN] Loi gui qua LAN socket: {e}")
