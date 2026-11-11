@@ -1,89 +1,50 @@
-# ❄️ Comfee Smart Home Assistant Dashboard
+# 🏠 Jerry Khanh Smart Home Hub (Optimized Hybrid Architecture)
 
-Giao diện Web điều khiển máy lạnh **Comfee** thông minh, hiện đại và chuẩn Responsive, được xây dựng bằng **Next.js & React**. Ứng dụng hỗ trợ kết nối trực tiếp tài khoản đám mây Comfee (NetHome Plus / MSmartHome), máy chủ Home Assistant và chế độ Mô phỏng Demo tương tác cao.
-
----
-
-## 🌟 Tính Năng Nổi Bật
-
-1. **Điều Khiển Nhiệt Độ Trực Quan (Thermostat Dial)**
-   - Vòng xoay nhiệt độ kỹ thuật số SVG với hiệu ứng ánh sáng động theo chế độ (Cool: Xanh băng tuyết, Heat: Cam ấm, Dry: Xanh bạc hà, Fan: Tím khói, Eco: Xanh lá).
-   - Nút tăng/giảm nhiệt độ chính xác từng 1°C kèm âm thanh phản hồi xúc giác (Web Audio Synthesizer).
-   - Hiển thị nhiệt độ phòng thực tế (Indoor Temp) và độ ẩm (Humidity).
-
-2. **Đa Chế Độ & Quạt Gió Toàn Diện**
-   - **Chế độ HVAC**: Làm Lạnh (*Cool*), Tự Động (*Auto*), Hút Ẩm (*Dry*), Sưởi Ấm (*Heat*), Quạt Gió (*Fan Only*).
-   - **Tốc độ quạt (6 cấp độ)**: Tự động (*Auto*), Êm ái (*Silent*), Thấp (*Low*), Vừa (*Medium*), Mạnh (*High*), Siêu tốc (*Turbo*).
-
-3. **Kịch Bản Thông Minh 1-Chạm (Smart Presets)**
-   - 🌙 **Good Night (Ngủ Ngon)**: 26°C, Quạt êm ái, Tắt đèn LED mặt máy, Kích hoạt Sleep mode.
-   - ⚡ **Turbo Chill (Làm Lạnh Nhanh)**: 18°C, Quạt cực đại, Turbo Boost làm mát tức thì.
-   - 🌿 **Eco Save (Tiết Kiệm Điện)**: 26°C, Chế độ Eco tối ưu hóa điện năng tiêu thụ.
-   - 💼 **Work Focus (Tập Trung)**: 24°C, Quạt vừa phải, Đảo gió 4 hướng.
-
-4. **Tính Năng Nâng Cao & Đảo Gió 4 Chiều**
-   - Đảo gió Lên/Xuống (Vertical Swing ↕️) & Trái/Phải (Horizontal Swing ↔️).
-   - Bật/Tắt màn hình hiển thị LED trên thân máy lạnh.
-   - Hẹn giờ tự tắt (Sleep Timer: 30 phút, 1 giờ, 2 giờ, 4 giờ, 8 giờ).
-
-5. **Giám Sát Năng Lượng & Độ Sạch Màng Lọc**
-   - Đo công suất tiêu thụ điện tức thời (Watts).
-   - Tổng điện năng tiêu thụ trong ngày (kWh) & ước tính tiền điện theo giá VNĐ.
-   - Thanh theo dõi độ sạch màng lọc không khí (Air Filter Health %).
-
-6. **Đa Thiết Bị & Đa Nguồn Kết Nối**
-   - Quản lý đồng thời nhiều máy lạnh trong nhà (Phòng khách, Phòng ngủ, Phòng làm việc, ...).
-   - **Comfee Cloud**: Đăng nhập tài khoản NetHome Plus / MSmartHome / SmartHome để quét và điều khiển thiết bị thật.
-   - **Home Assistant API**: Kết nối trực tiếp qua REST API (URL + Long-Lived Token + `climate.entity_id`).
-   - **Chế độ Mô Phỏng (Demo)**: Trải nghiệm tương tác mượt mà không cần thiết bị vật lý.
+Hệ thống điều khiển nhà thông minh hiệu năng cao được xây dựng theo kiến trúc **Hybrid chuẩn mực**:
+- **Frontend (Giao diện):** **React 19 + TypeScript + Next.js 16 (Turbopack)** — Giữ trọn vẹn 100% giao diện đẹp mắt, vòng xoay Thermostat Dial cho máy lạnh Comfee, Dashboard tổng quan, giám sát hệ thống, lịch trình tự động, hiệu ứng âm thanh và dark theme cao cấp.
+- **Backend (Hệ thống):** **Python FastAPI + Async Socket (Port 8000)** — Đảm nhận 100% việc giao tiếp phần cứng, trực tiếp điều khiển máy lạnh Comfee qua mạng LAN Socket Port 6444 và ESP32-C3 Super Mini qua Wi-Fi REST API / Serial mà **không qua bất kỳ tiến trình trung gian nào**, tối ưu tốc độ tối đa!
 
 ---
 
-## 🚀 Hướng Dẫn Chạy Ứng Dụng
+## ⚡ Điểm Nổi Bật Về Tốc Độ
 
-Ứng dụng đang được cấu hình và chạy tại thư mục:
-`/home/maivankhanh/Documents/HomeAssistantProject`
+1. **Không Spawn Subprocess:** Toàn bộ lệnh điều khiển máy lạnh và ESP32 được xử lý trực tiếp trong Async Event Loop của FastAPI.
+2. **Phản Hồi Tức Thì 0ms (Optimistic UI):** Vặn vòng xoay nhiệt độ hoặc bấm nút rơ-le, giao diện cập nhật ngay trong 1ms.
+3. **Mạng Nội Bộ LAN Độc Lập:** Không phụ thuộc Cloud quốc tế.
+4. **Giám Sát Phần Cứng Thực Tế:** Đọc CPU, RAM, Ổ đĩa, Uptime thời gian thực qua thư viện `psutil` của Python.
 
-### 1. Khởi động Web Dashboard:
+---
+
+## 🚀 Cách Chạy Dự Án
+
+Chỉ cần chạy 1 lệnh duy nhất để khởi động toàn bộ hệ thống:
+
 ```bash
-cd /home/maivankhanh/Documents/HomeAssistantProject
-npm run dev
+cd ~/Documents/HomeAssistantProject
+./start.sh
 ```
-Truy cập trên trình duyệt máy tính hoặc điện thoại cùng mạng WiFi:
-- **Máy nội bộ**: `http://localhost:3000`
-- **Thiết bị trong mạng LAN**: `http://192.168.1.26:3000`
+*(Hoặc gõ `python run.py`)*
+
+### Truy cập Web Dashboard:
+- Trên máy tính: **[http://localhost:3000](http://localhost:3000)**
+- Trên điện thoại (cùng mạng Wi-Fi): `http://192.168.1.26:3000`
 
 ---
 
-## 🛠️ Cấu Trúc Mã Nguồn
+## 📁 Cấu Trúc Dự Án
 
-```
-src/
-├── app/
-│   ├── api/
-│   │   ├── cloud/login/route.ts   # Xử lý xác thực Comfee Cloud & Home Assistant
-│   │   ├── control/route.ts       # Xử lý lệnh điều khiển máy lạnh
-│   │   └── devices/route.ts       # Lấy danh sách & thêm máy lạnh
-│   ├── globals.css                # Hệ thống CSS Design System
-│   ├── layout.tsx                 # Root layout & meta tags
-│   └── page.tsx                   # Trang Dashboard chính
-├── components/
-│   ├── Header.tsx                 # Header, đồng hồ, thời tiết, trạng thái kết nối
-│   ├── DeviceTabs.tsx             # Chuyển đổi giữa các phòng/máy lạnh
-│   ├── ThermostatDial.tsx         # Vòng xoay kỹ thuật số SVG Thermostat
-│   ├── ModeSelector.tsx           # Chọn chế độ HVAC
-│   ├── FanSpeedControl.tsx        # Điều chỉnh tốc độ quạt gió
-│   ├── QuickPresets.tsx           # Các kịch bản làm lạnh 1-chạm
-│   ├── AdvancedControls.tsx       # Đảo gió 4 hướng, đèn LED, hẹn giờ, Eco, Turbo
-│   ├── EnergyMonitor.tsx          # Giám sát công suất (W), kWh, độ sạch màng lọc
-│   ├── SettingsModal.tsx          # Cấu hình tài khoản Cloud / Home Assistant
-│   └── AddDeviceModal.tsx         # Thêm phòng/thiết bị mới
-├── lib/
-│   ├── mideaCloud.ts              # Thư viện giao tiếp Midea/Comfee Cloud API
-│   ├── homeAssistantClient.ts     # Client giao tiếp Home Assistant REST API
-│   └── deviceStore.ts             # Quản lý trạng thái và mô phỏng vật lý
-├── types/
-│   └── ac.ts                      # Định nghĩa TypeScript Types
-└── utils/
-    └── soundEffects.ts            # Bộ tổng hợp âm thanh Web Audio API
+```text
+HomeAssistantProject/
+├── run.py                 # Bộ khởi chạy hợp nhất (Frontend + FastAPI Backend)
+├── start.sh               # Lệnh tắt chạy nhanh
+├── backend/
+│   ├── server.py          # FastAPI Backend (Comfee LAN socket, ESP32 HTTP, psutil, schedules)
+│   └── schedules.json     # Dữ liệu lịch trình tự động
+├── src/                   # Toàn bộ mã nguồn giao diện React / TypeScript
+│   ├── components/
+│   │   ├── views/         # ClimateView (Máy lạnh), Overview, SystemMonitor, Esp32View...
+│   │   └── ...            # ThermostatDial, EnergyMonitor, QuickPresets...
+│   └── app/               # Next.js Pages & Layout
+├── scripts/               # Bộ công cụ phần cứng Python (lan_bridge, comfee_cli...)
+└── next.config.mjs        # Cấu hình proxy tự động chuyển /api sang FastAPI port 8000
 ```

@@ -17,10 +17,11 @@ const PUBLIC_PATHS = [
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // 1. Allow static assets and Next.js internal files
+  // 1. Allow static assets, Next.js internal files, and FastAPI backend routes
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/static') ||
+    pathname.startsWith('/api') ||
     pathname.includes('.') // static files like .png, .ico, .svg
   ) {
     return NextResponse.next();

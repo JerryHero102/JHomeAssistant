@@ -9,6 +9,16 @@ const nextConfig = {
     '127.0.0.1:3000',
     '192.168.1.26:3000',
   ],
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/api/:path*',
+          destination: 'http://127.0.0.1:8000/api/:path*',
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       {
