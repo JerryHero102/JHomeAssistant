@@ -65,7 +65,8 @@ export const ClimateView: React.FC<ClimateViewProps> = ({
           <div>
             <h3 className="device-main-title">{activeDevice.name}</h3>
             <p className="device-main-sub">
-              {activeDevice.room} • {activeDevice.model}
+              {activeDevice.room}
+              {/* • {activeDevice.model} */}
             </p>
           </div>
         </div>
@@ -98,7 +99,7 @@ export const ClimateView: React.FC<ClimateViewProps> = ({
                   size={14}
                   className={isRefreshing ? "spin-icon" : ""}
                 />
-                <span>{isRefreshing ? "Đang nạp..." : "Làm mới dữ liệu"}</span>
+                <span>{isRefreshing ? "Đang nạp..." : "Đồng bộ"}</span>
               </>
             )}
           </button>

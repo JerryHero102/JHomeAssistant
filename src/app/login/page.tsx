@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   KeyRound,
   Eye,
@@ -12,11 +12,11 @@ import {
   Home,
   CheckCircle2,
   Lock,
-} from 'lucide-react';
+} from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim()) {
-      setError('Vui lòng nhập Khóa Quản Trị (Master Key).');
+      setError("Vui lòng nhập Khóa Quản Trị (Master Key).");
       return;
     }
 
@@ -33,9 +33,9 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           password: password.trim(),
         }),
@@ -44,16 +44,16 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (data.success) {
-        setSuccess('Mở khóa thành công! Đang chuyển hướng vào hệ thống...');
+        setSuccess("Mở khóa thành công! Đang chuyển hướng vào hệ thống...");
         setTimeout(() => {
-          router.push('/');
+          router.push("/");
           router.refresh();
         }, 500);
       } else {
-        setError(data.message || 'Khóa Quản Trị không chính xác.');
+        setError(data.message || "Khóa Quản Trị không chính xác.");
       }
     } catch {
-      setError('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại dịch vụ!');
+      setError("Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại dịch vụ!");
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function LoginPage() {
             <Home size={28} />
           </div>
           <h1 className="login-brand-title">Server Home Assistant</h1>
-          <p className="login-brand-sub">Hệ Thống Nhà Thông Minh • Xác Thực Khóa Quản Trị</p>
+          <p className="login-brand-sub">Hệ Thống Nhà Thông Minh</p>
         </div>
 
         {/* Alerts */}
@@ -89,13 +89,12 @@ export default function LoginPage() {
         {/* Master Password Login Form */}
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-input-group">
-            <label htmlFor="master-key">Mật Khẩu Quản Trị (Master Key)</label>
+            <label htmlFor="master-key">Mật Khẩu</label>
             <div className="input-with-icon">
               <KeyRound size={18} className="input-icon" />
               <input
                 id="master-key"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Nhập khóa quản trị hệ thống..."
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -107,7 +106,7 @@ export default function LoginPage() {
                 type="button"
                 className="password-toggle-btn"
                 onClick={() => setShowPassword(!showPassword)}
-                title={showPassword ? 'Ẩn mật khẩu' : 'Xem mật khẩu'}
+                title={showPassword ? "Ẩn mật khẩu" : "Xem mật khẩu"}
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -115,11 +114,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            className="login-submit-btn"
-            disabled={loading}
-          >
+          <button type="submit" className="login-submit-btn" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 size={18} className="spin-icon" />
@@ -135,16 +130,22 @@ export default function LoginPage() {
         </form>
 
         {/* Security Notice */}
-        <div className="login-security-notice" style={{ flexDirection: 'column', gap: '0.4rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+        <div
+          className="login-security-notice"
+          style={{ flexDirection: "column", gap: "0.4rem" }}
+        >
+          <div
+            style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}
+          >
             <ShieldCheck size={16} color="#10b981" />
-            <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ fontWeight: 600, color: "var(--text-secondary)" }}>
               Bảo Mật Tuyệt Đối • Mã Hóa JWT • Chống Brute-force
             </span>
           </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-            Hệ thống đã khóa hoàn toàn tính năng tạo tài khoản và đặt lại mật khẩu mới.
-          </span>
+          {/* <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+            Hệ thống đã khóa hoàn toàn tính năng tạo tài khoản và đặt lại mật
+            khẩu mới.
+          </span> */}
         </div>
       </div>
     </div>

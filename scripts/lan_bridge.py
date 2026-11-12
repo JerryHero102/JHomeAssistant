@@ -107,7 +107,7 @@ def build_device_dict(dev: AC, current_ip: str) -> dict:
     return {
         "success": True,
         "id": f"comfee-real-{DEVICE_ID}",
-        "name": "Máy Lạnh Comfee (Phòng Khách)",
+        "name": "Máy Lạnh Comfee",
         "room": "Phòng Khách",
         "model": "Comfee Inverter (39C337AA0000)",
         "ip": current_ip,

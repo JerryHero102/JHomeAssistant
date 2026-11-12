@@ -1,21 +1,38 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { Power, Plus, Minus, Thermometer, Droplets, Snowflake, Flame, Droplet, Wind, Cpu } from 'lucide-react';
-import { ACState, ACMode } from '@/types/ac';
-import { sounds } from '@/utils/soundEffects';
+import React from "react";
+import {
+  Power,
+  Plus,
+  Minus,
+  Thermometer,
+  Droplets,
+  Snowflake,
+  Flame,
+  Droplet,
+  Wind,
+  Cpu,
+} from "lucide-react";
+import { ACState, ACMode } from "@/types/ac";
+import { sounds } from "@/utils/soundEffects";
 
 interface ThermostatDialProps {
   device: ACState;
   onUpdate: (updates: Partial<ACState>) => void;
 }
 
-export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate }) => {
+export const ThermostatDial: React.FC<ThermostatDialProps> = ({
+  device,
+  onUpdate,
+}) => {
   const minTemp = 16;
   const maxTemp = 31;
 
   const currentTemp = device.targetTemp;
-  const tempPercent = Math.max(0, Math.min(1, (currentTemp - minTemp) / (maxTemp - minTemp)));
+  const tempPercent = Math.max(
+    0,
+    Math.min(1, (currentTemp - minTemp) / (maxTemp - minTemp)),
+  );
 
   // SVG circular arc calculations
   const radius = 135;
@@ -46,28 +63,40 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate
 
   const getModeIcon = (mode: ACMode) => {
     switch (mode) {
-      case 'cool': return <Snowflake size={16} color="#38bdf8" />;
-      case 'heat': return <Flame size={16} color="#fb923c" />;
-      case 'dry': return <Droplet size={16} color="#2dd4bf" />;
-      case 'fan': return <Wind size={16} color="#a5b4fc" />;
-      case 'auto': return <Cpu size={16} color="#34d399" />;
+      case "cool":
+        return <Snowflake size={16} color="#38bdf8" />;
+      case "heat":
+        return <Flame size={16} color="#fb923c" />;
+      case "dry":
+        return <Droplet size={16} color="#2dd4bf" />;
+      case "fan":
+        return <Wind size={16} color="#a5b4fc" />;
+      case "auto":
+        return <Cpu size={16} color="#34d399" />;
     }
   };
 
   const getModeLabelVi = (mode: ACMode) => {
     switch (mode) {
-      case 'cool': return 'Làm Lạnh (Cool)';
-      case 'heat': return 'Sưởi Ấm (Heat)';
-      case 'dry': return 'Hút Ẩm (Dry)';
-      case 'fan': return 'Quạt Gió (Fan)';
-      case 'auto': return 'Tự Động (Auto)';
+      case "cool":
+        return "Làm Lạnh (Cool)";
+      case "heat":
+        return "Sưởi Ấm (Heat)";
+      case "dry":
+        return "Hút Ẩm (Dry)";
+      case "fan":
+        return "Quạt Gió (Fan)";
+      case "auto":
+        return "Tự Động (Auto)";
     }
   };
 
   return (
-    <div className={`thermostat-card ${device.power ? `mode-${device.mode}` : 'mode-off'}`}>
+    <div
+      className={`thermostat-card ${device.power ? `mode-${device.mode}` : "mode-off"}`}
+    >
       {/* SVG Linear Gradients Definition */}
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
+      <svg width="0" height="0" style={{ position: "absolute" }}>
         <defs>
           <linearGradient id="coolGradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#0284c7" />
@@ -91,13 +120,16 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate
       <div className="card-header-bar">
         <div className="device-title-area">
           <h2>{device.name}</h2>
-          <p>{device.room} • {device.model}</p>
+          <p>
+            {device.room}
+            {/* • {device.model} */}
+          </p>
         </div>
 
         <button
-          className={`power-btn-main ${device.power ? `on ${device.mode}` : ''}`}
+          className={`power-btn-main ${device.power ? `on ${device.mode}` : ""}`}
           onClick={handlePowerToggle}
-          title={device.power ? 'Bấm để Tắt máy lạnh' : 'Bấm để Bật máy lạnh'}
+          title={device.power ? "Bấm để Tắt máy lạnh" : "Bấm để Bật máy lạnh"}
         >
           <Power size={24} />
         </button>
@@ -115,7 +147,7 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate
             transform="rotate(135 160 160)"
           />
           <circle
-            className={`dial-progress ${device.power ? device.mode : 'off'}`}
+            className={`dial-progress ${device.power ? device.mode : "off"}`}
             cx="160"
             cy="160"
             r={radius}
@@ -138,7 +170,7 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate
           </div>
 
           <div className="dial-temp-main">
-            <span>{device.power ? currentTemp : '--'}</span>
+            <span>{device.power ? currentTemp : "--"}</span>
             <span className="dial-temp-unit">°C</span>
           </div>
 
@@ -166,8 +198,16 @@ export const ThermostatDial: React.FC<ThermostatDialProps> = ({ device, onUpdate
           <Minus size={22} />
         </button>
 
-        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-          {device.power ? `${minTemp}°C - ${maxTemp}°C` : 'Bật nguồn để điều chỉnh'}
+        <span
+          style={{
+            fontSize: "0.85rem",
+            color: "var(--text-secondary)",
+            fontWeight: 600,
+          }}
+        >
+          {device.power
+            ? `${minTemp}°C - ${maxTemp}°C`
+            : "Bật nguồn để điều chỉnh"}
         </span>
 
         <button

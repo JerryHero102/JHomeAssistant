@@ -79,7 +79,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <div className="brand-titles">
           <h2>Server Home Assistant</h2>
-          <span>Hệ Thống Điều Khiển Trung Tâm</span>
         </div>
       </div>
 
@@ -108,8 +107,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           ? "#38bdf8"
                           : "var(--text-muted)"
                         : item.id === "esp32"
-                        ? "#10b981"
-                        : "var(--text-muted)",
+                          ? "#10b981"
+                          : "var(--text-muted)",
                   }}
                 >
                   {item.badge}

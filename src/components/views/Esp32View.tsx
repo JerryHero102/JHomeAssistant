@@ -36,9 +36,6 @@ export const Esp32View: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
-  const [customScreenText, setCustomScreenText] =
-    useState<string>("Jerry Khanh");
-  const [updatingScreen, setUpdatingScreen] = useState<boolean>(false);
 
   // Activity logs
   const [logs, setLogs] = useState<
@@ -97,10 +94,36 @@ export const Esp32View: React.FC = () => {
     // Optimistic UI update
     setState((prev) => ({
       ...prev,
-      led: action === "ON" ? true : action === "OFF" ? false : action === "TOGGLE" ? !prev.led : prev.led,
-      blink: action === "BLINK" ? !prev.blink : action.startsWith("RELAY") || action.startsWith("AUTO") ? prev.blink : false,
-      relay: action === "RELAY_ON" ? true : action === "RELAY_OFF" ? false : action === "RELAY_TOGGLE" ? !prev.relay : prev.relay,
-      auto_fan: action === "AUTO_ON" ? true : action === "AUTO_OFF" || action === "RELAY_OFF" ? false : action === "AUTO_TOGGLE" ? !prev.auto_fan : prev.auto_fan,
+      led:
+        action === "ON"
+          ? true
+          : action === "OFF"
+            ? false
+            : action === "TOGGLE"
+              ? !prev.led
+              : prev.led,
+      blink:
+        action === "BLINK"
+          ? !prev.blink
+          : action.startsWith("RELAY") || action.startsWith("AUTO")
+            ? prev.blink
+            : false,
+      relay:
+        action === "RELAY_ON"
+          ? true
+          : action === "RELAY_OFF"
+            ? false
+            : action === "RELAY_TOGGLE"
+              ? !prev.relay
+              : prev.relay,
+      auto_fan:
+        action === "AUTO_ON"
+          ? true
+          : action === "AUTO_OFF" || action === "RELAY_OFF"
+            ? false
+            : action === "AUTO_TOGGLE"
+              ? !prev.auto_fan
+              : prev.auto_fan,
     }));
 
     try {
@@ -124,32 +147,6 @@ export const Esp32View: React.FC = () => {
       addLog(`Lỗi gửi lệnh [${action}]: ${error.message}`, "err");
     } finally {
       setActionLoading(false);
-    }
-  };
-
-  const handleSetScreenText = async (text: string) => {
-    if (!text.trim() || updatingScreen) return;
-    setUpdatingScreen(true);
-    sounds.playTabSwitch();
-    addLog(`Đang gửi chữ "${text}" lên màn hình OLED...`);
-
-    try {
-      const res = await fetch("/api/esp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "SCREEN", text }),
-      });
-      const json = await res.json();
-      if (json.success) {
-        addLog(`Đã cập nhật màn hình OLED: "${text}"`, "ok");
-        await fetchStatus();
-      } else {
-        addLog(`Lỗi gửi chữ: ${json.message || "Thất bại"}`, "err");
-      }
-    } catch {
-      addLog("Lỗi kết nối khi gửi lệnh màn hình", "err");
-    } finally {
-      setUpdatingScreen(false);
     }
   };
 
@@ -298,7 +295,7 @@ export const Esp32View: React.FC = () => {
             }}
             title="Nháy đèn kiểm tra phản hồi tức thì"
           >
-            <Sparkles size={14} color="#38bdf8" />
+            {/* <Sparkles size={14} color="#38bdf8" /> */}
             <span>Test Chớp 3 Lần</span>
           </button>
 
@@ -674,27 +671,6 @@ export const Esp32View: React.FC = () => {
               <Zap size={15} />
               <span>Blink (1s)</span>
             </button>
-
-            <button
-              onClick={() => sendAction("TOGGLE")}
-              disabled={!state.online || actionLoading}
-              style={{
-                padding: "11px 16px",
-                borderRadius: "8px",
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                background: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid var(--border-subtle)",
-                color: "var(--text-primary)",
-                cursor: state.online ? "pointer" : "not-allowed",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <RefreshCw size={15} />
-              <span>Đảo Trạng Thái</span>
-            </button>
           </div>
         </div>
 
@@ -757,7 +733,7 @@ export const Esp32View: React.FC = () => {
                       color: "var(--text-primary)",
                     }}
                   >
-                    Rơ-le Phụ Tải (GPIO 2)
+                    Fan
                   </h3>
                   <span
                     style={{
@@ -766,25 +742,23 @@ export const Esp32View: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    {state.relay ? "ĐANG ĐÓNG (BẬT)" : "ĐANG NGẮT (TẮT)"}
+                    {state.relay ? "ĐANG BẬT" : "ĐANG NGẮT TẮT"}
                   </span>
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
                 <span
                   style={{
                     fontSize: "0.7rem",
                     padding: "3px 8px",
                     borderRadius: "12px",
-                    background:
-                      state.auto_fan
-                        ? "rgba(16, 185, 129, 0.15)"
-                        : "rgba(255, 255, 255, 0.08)",
-                    color:
-                      state.auto_fan
-                        ? "#10b981"
-                        : "var(--text-muted)",
+                    background: state.auto_fan
+                      ? "rgba(16, 185, 129, 0.15)"
+                      : "rgba(255, 255, 255, 0.08)",
+                    color: state.auto_fan ? "#10b981" : "var(--text-muted)",
                     fontWeight: 700,
                     border: `1px solid ${
                       state.auto_fan
@@ -793,9 +767,7 @@ export const Esp32View: React.FC = () => {
                     }`,
                   }}
                 >
-                  {state.auto_fan
-                    ? "AUTO: ≥30°C BẬT | ≤29°C TẮT"
-                    : "THỦ CÔNG"}
+                  {state.auto_fan ? "AUTO: ≥30°C BẬT | ≤29°C TẮT" : "THỦ CÔNG"}
                 </span>
 
                 {/* Glowing Orb */}
@@ -848,9 +820,7 @@ export const Esp32View: React.FC = () => {
 
             <button
               onClick={() =>
-                sendAction(
-                  state.auto_fan ? "AUTO_OFF" : "AUTO_ON",
-                )
+                sendAction(state.auto_fan ? "AUTO_OFF" : "AUTO_ON")
               }
               disabled={!state.online || actionLoading}
               style={{
@@ -858,19 +828,13 @@ export const Esp32View: React.FC = () => {
                 borderRadius: "8px",
                 fontSize: "0.88rem",
                 fontWeight: 600,
-                background:
-                  state.auto_fan
-                    ? "rgba(16, 185, 129, 0.2)"
-                    : "rgba(255, 255, 255, 0.06)",
+                background: state.auto_fan
+                  ? "rgba(16, 185, 129, 0.2)"
+                  : "rgba(255, 255, 255, 0.06)",
                 border: `1px solid ${
-                  state.auto_fan
-                    ? "#10b981"
-                    : "var(--border-subtle)"
+                  state.auto_fan ? "#10b981" : "var(--border-subtle)"
                 }`,
-                color:
-                  state.auto_fan
-                    ? "#10b981"
-                    : "var(--text-secondary)",
+                color: state.auto_fan ? "#10b981" : "var(--text-secondary)",
                 cursor: state.online ? "pointer" : "not-allowed",
                 display: "flex",
                 alignItems: "center",
@@ -879,244 +843,8 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <Cpu size={15} />
-              <span>
-                {state.auto_fan ? "Đang Auto" : "Bật Auto"}
-              </span>
+              <span>{state.auto_fan ? "Đang Auto" : "Bật Auto"}</span>
             </button>
-
-            <button
-              onClick={() => sendAction("RELAY_TOGGLE")}
-              disabled={!state.online || actionLoading}
-              style={{
-                padding: "11px 16px",
-                borderRadius: "8px",
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                background: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid var(--border-subtle)",
-                color: "var(--text-primary)",
-                cursor: state.online ? "pointer" : "not-allowed",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <RefreshCw size={15} />
-              <span>Đảo</span>
-            </button>
-          </div>
-        </div>
-
-        {/* OLED 0.96" Display Controller Card */}
-        <div
-          className="widget-card"
-          style={{
-            border: "1px solid rgba(56, 189, 248, 0.4)",
-            boxShadow: "0 8px 30px rgba(56, 189, 248, 0.12)",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}
-        >
-          <div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "0.85rem",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                }}
-              >
-                <div
-                  style={{
-                    width: "38px",
-                    height: "38px",
-                    borderRadius: "10px",
-                    background: "rgba(56, 189, 248, 0.2)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    border: "1px solid rgba(56, 189, 248, 0.4)",
-                  }}
-                >
-                  <Radio size={20} color="#38bdf8" />
-                </div>
-                <div>
-                  <h3
-                    style={{
-                      fontSize: "1rem",
-                      fontWeight: 700,
-                      margin: 0,
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    Màn Hình OLED
-                  </h3>
-                  <span
-                    style={{
-                      fontSize: "0.75rem",
-                      color: "#10b981",
-                      fontWeight: 600,
-                    }}
-                  >
-                    SSD1306 (128x64)
-                  </span>
-                </div>
-              </div>
-
-              <span
-                style={{
-                  fontSize: "0.7rem",
-                  padding: "3px 8px",
-                  borderRadius: "12px",
-                  background: "rgba(16, 185, 129, 0.15)",
-                  color: "#10b981",
-                  fontWeight: 700,
-                  border: "1px solid rgba(16, 185, 129, 0.3)",
-                }}
-              >
-                ● Hoạt Động
-              </span>
-            </div>
-
-            {/* Simulated Physical Screen Canvas */}
-            <div
-              style={{
-                width: "100%",
-                background: "#020617",
-                borderRadius: "8px",
-                border: "2px solid rgba(56, 189, 248, 0.6)",
-                padding: "8px 12px",
-                boxShadow:
-                  "inset 0 0 15px rgba(56, 189, 248, 0.15), 0 0 10px rgba(56, 189, 248, 0.2)",
-                fontFamily: "monospace",
-                color: "#38bdf8",
-                marginBottom: "1rem",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  borderBottom: "1px solid rgba(56, 189, 248, 0.4)",
-                  paddingBottom: "3px",
-                  fontSize: "0.65rem",
-                  letterSpacing: "1px",
-                }}
-              >
-                <span>SMART HOME HUB</span>
-                <span>0x3C</span>
-              </div>
-
-              <div
-                style={{
-                  padding: "12px 0",
-                  textAlign: "center",
-                  fontSize: "1.25rem",
-                  fontWeight: 800,
-                  letterSpacing: "2px",
-                  color: "#ffffff",
-                  textShadow: "0 0 10px rgba(56, 189, 248, 0.8)",
-                }}
-              >
-                {state.screen_text || customScreenText}
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  borderTop: "1px solid rgba(56, 189, 248, 0.4)",
-                  paddingTop: "3px",
-                  fontSize: "0.65rem",
-                  color: "#94a3b8",
-                }}
-              >
-                <span>IP: {state.ip || "192.168.1.46"}</span>
-                <span>SSD1306</span>
-              </div>
-            </div>
-
-            {/* Custom Text Input Control */}
-            <div
-              style={{
-                display: "flex",
-                gap: "0.5rem",
-                marginBottom: "0.75rem",
-              }}
-            >
-              <input
-                type="text"
-                value={customScreenText}
-                onChange={(e) => setCustomScreenText(e.target.value)}
-                placeholder="Nhập chữ cần hiển thị..."
-                style={{
-                  flex: 1,
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: "rgba(0, 0, 0, 0.3)",
-                  border: "1px solid var(--border-subtle)",
-                  color: "var(--text-primary)",
-                  fontSize: "0.82rem",
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSetScreenText(customScreenText);
-                }}
-              />
-              <button
-                onClick={() => handleSetScreenText(customScreenText)}
-                disabled={updatingScreen || !state.online}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: "8px",
-                  fontSize: "0.8rem",
-                  fontWeight: 700,
-                  border: "none",
-                  cursor: "pointer",
-                  background: "linear-gradient(135deg, #0284c7, #0369a1)",
-                  color: "#ffffff",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span>Gửi</span>
-              </button>
-            </div>
-
-            {/* Quick Preset Buttons */}
-            <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-              {["Jerry Khanh", "Home Assistant", "AC 24°C Cool"].map(
-                (preset) => (
-                  <button
-                    key={preset}
-                    onClick={() => {
-                      setCustomScreenText(preset);
-                      handleSetScreenText(preset);
-                    }}
-                    style={{
-                      padding: "4px 9px",
-                      borderRadius: "6px",
-                      fontSize: "0.72rem",
-                      background: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid var(--border-subtle)",
-                      color: "var(--text-secondary)",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {preset}
-                  </button>
-                ),
-              )}
-            </div>
           </div>
         </div>
       </div>
@@ -1135,7 +863,7 @@ export const Esp32View: React.FC = () => {
           }}
         >
           <Activity size={16} color="#10b981" />
-          <span>Nhật Ký Tác Vụ Thiết Bị (Live Logs)</span>
+          <span>Nhật Ký Tác Vụ</span>
         </h3>
 
         <div
