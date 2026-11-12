@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sun, Volume2, VolumeX, Settings, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Sun, Volume2, VolumeX, Settings } from 'lucide-react';
 import { ActiveView } from '@/types/home';
 import { sounds } from '@/utils/soundEffects';
 
@@ -9,7 +9,6 @@ interface TopHeaderProps {
   activeView: ActiveView;
   onOpenMobileNav: () => void;
   onOpenSettings: () => void;
-  onRefresh?: () => Promise<void>;
   outdoorTemp: number;
   outdoorHumidity: number;
   realAcPower: boolean;
@@ -19,37 +18,17 @@ interface TopHeaderProps {
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeView,
   onOpenSettings,
-  onRefresh,
   outdoorTemp,
   realAcPower,
   realAcTemp,
 }) => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
 
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     sounds.setEnabled(next);
     if (next) sounds.playModeChime();
-  };
-
-  const handleRefreshClick = async () => {
-    if (isRefreshing || !onRefresh) return;
-    setIsRefreshing(true);
-    setRefreshSuccess(false);
-    sounds.playModeChime();
-
-    try {
-      await onRefresh();
-      setRefreshSuccess(true);
-      setTimeout(() => setRefreshSuccess(false), 3000);
-    } catch (err) {
-      console.error('Lỗi refresh Comfee:', err);
-    } finally {
-      setIsRefreshing(false);
-    }
   };
 
   const getViewTitle = () => {
@@ -94,23 +73,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           />
           <span>{realAcPower ? `${realAcTemp}°C Bật` : 'Tắt'}</span>
         </div>
-
-        {/* Refresh Comfee AC Button */}
-        {onRefresh && (
-          <button
-            className={`header-action-btn ${isRefreshing ? 'loading' : ''}`}
-            onClick={handleRefreshClick}
-            disabled={isRefreshing}
-            title={isRefreshing ? 'Đang nạp dữ liệu từ máy lạnh Comfee...' : 'Tải lại dữ liệu mới từ Comfee (192.168.1.37)'}
-            style={{ color: refreshSuccess ? '#10b981' : 'inherit' }}
-          >
-            {refreshSuccess ? (
-              <CheckCircle2 size={16} color="#10b981" />
-            ) : (
-              <RefreshCw size={16} className={isRefreshing ? 'spin-icon' : ''} />
-            )}
-          </button>
-        )}
 
         {/* Audio Toggle */}
         <button

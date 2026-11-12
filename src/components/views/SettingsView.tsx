@@ -85,9 +85,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <Smartphone size={22} />
           </div>
           <div>
-            <h2 style={{ fontSize: "1.35rem", fontWeight: 800 }}>
-              Sử Dụng Trên Điện Thoại & Điều Khiển Từ Xa
-            </h2>
+            <h2 style={{ fontSize: "1.35rem", fontWeight: 800 }}>Truy cập</h2>
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
               Truy cập bảng điều khiển từ bất kỳ đâu qua 4G/5G hoặc sóng WiFi
               trong nhà

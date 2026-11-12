@@ -168,7 +168,6 @@ export default function SmartHomeDashboard() {
           activeView={activeView}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
           onOpenSettings={() => setActiveView('settings')}
-          onRefresh={() => fetchDevices(true)}
           outdoorTemp={primaryAC.outdoorTemp || 35.0}
           outdoorHumidity={primaryAC.indoorHumidity || 56}
           realAcPower={primaryAC.power}
