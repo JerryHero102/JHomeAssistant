@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import {
   Smartphone,
   Globe,
-  Wifi,
   Copy,
   Check,
   CheckCircle2,
@@ -26,20 +25,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onRefresh,
 }) => {
   const [copiedRemote, setCopiedRemote] = useState(false);
-  const [copiedLan, setCopiedLan] = useState(false);
 
   const remoteUrl = "https://homeserver.mvankhanh.id.vn";
-  const lanUrl = "http://192.168.1.26:3000";
 
-  const handleCopy = (text: string, isRemote: boolean) => {
+  const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
-    if (isRemote) {
-      setCopiedRemote(true);
-      setTimeout(() => setCopiedRemote(false), 2000);
-    } else {
-      setCopiedLan(true);
-      setTimeout(() => setCopiedLan(false), 2000);
-    }
+    setCopiedRemote(true);
+    setTimeout(() => setCopiedRemote(false), 2000);
   };
 
   return (
@@ -179,7 +171,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 className="device-tab active"
                 style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem" }}
-                onClick={() => handleCopy(remoteUrl, true)}
+                onClick={() => handleCopy(remoteUrl)}
               >
                 {copiedRemote ? <Check size={14} /> : <Copy size={14} />}
                 <span>{copiedRemote ? "Đã Sao Chép!" : "Sao Chép Link"}</span>
@@ -198,91 +190,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 <ExternalLink size={14} />
               </a>
-            </div>
-          </div>
-
-          {/* Card B: Trong Nhà (WiFi Cùng Nhà) */}
-          <div
-            style={{
-              background: "rgba(0, 0, 0, 0.35)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "var(--radius-md)",
-              padding: "1.25rem",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "0.6rem",
-                }}
-              >
-                <span
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.4rem",
-                    fontWeight: 700,
-                    color: "#f59e0b",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <Wifi size={16} />
-                  <span>Trong Nhà (WiFi Nội Bộ)</span>
-                </span>
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    padding: "0.15rem 0.5rem",
-                    borderRadius: "10px",
-                    background: "rgba(56, 189, 248, 0.15)",
-                    color: "#38bdf8",
-                    fontWeight: 700,
-                  }}
-                >
-                  TỐC ĐỘ CAO &lt;5ms
-                </span>
-              </div>
-              <p
-                style={{
-                  fontSize: "0.8rem",
-                  color: "var(--text-secondary)",
-                  lineHeight: "1.4",
-                }}
-              >
-                Địa chỉ IP nội bộ của máy chủ trong mạng WiFi gia đình.
-              </p>
-              <div
-                style={{
-                  background: "rgba(15, 23, 42, 0.8)",
-                  padding: "0.6rem 0.75rem",
-                  borderRadius: "var(--radius-sm)",
-                  fontSize: "0.78rem",
-                  fontFamily: "var(--font-mono)",
-                  color: "#fde68a",
-                  marginTop: "0.75rem",
-                  wordBreak: "break-all",
-                  border: "1px solid var(--border-subtle)",
-                }}
-              >
-                {lanUrl}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-              <button
-                className="device-tab"
-                style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem" }}
-                onClick={() => handleCopy(lanUrl, false)}
-              >
-                {copiedLan ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedLan ? "Đã Sao Chép!" : "Sao Chép Link"}</span>
-              </button>
             </div>
           </div>
         </div>
