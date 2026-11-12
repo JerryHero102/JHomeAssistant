@@ -75,7 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="app-sidebar">
       <div className="sidebar-header">
         <div className="brand-icon-box">
-          <Home size={22} />
+          <Home size={20} />
         </div>
         <div className="brand-titles">
           <h2>Server Home Assistant</h2>
