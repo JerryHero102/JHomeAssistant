@@ -95,30 +95,6 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {getConnectionBadge()}
-
-        <button
-          className="header-action-btn"
-          onClick={toggleSound}
-          title={soundEnabled ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
-        >
-          {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} color="#ef4444" />}
-        </button>
-
-        <button
-          className="header-action-btn"
-          onClick={onOpenAddDevice}
-          title="Thêm máy lạnh mới"
-        >
-          <Plus size={18} />
-        </button>
-
-        <button
-          className="header-action-btn"
-          onClick={onOpenSettings}
-          title="Cài đặt kết nối & tài khoản"
-        >
-          <Settings size={18} />
-        </button>
       </div>
     </header>
   );

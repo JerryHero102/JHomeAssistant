@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Sun, Volume2, VolumeX, Settings } from 'lucide-react';
+import React from 'react';
+import { Sun } from 'lucide-react';
 import { ActiveView } from '@/types/home';
-import { sounds } from '@/utils/soundEffects';
 
 interface TopHeaderProps {
   activeView: ActiveView;
@@ -17,20 +16,10 @@ interface TopHeaderProps {
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeView,
-  onOpenSettings,
   outdoorTemp,
   realAcPower,
   realAcTemp,
 }) => {
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-
-  const toggleSound = () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    sounds.setEnabled(next);
-    if (next) sounds.playModeChime();
-  };
-
   const getViewTitle = () => {
     switch (activeView) {
       case 'overview': return 'Tổng Quan';
@@ -73,37 +62,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           />
           <span>{realAcPower ? `${realAcTemp}°C Bật` : 'Tắt'}</span>
         </div>
-
-        {/* Audio Toggle */}
-        <button
-          className="header-action-btn"
-          onClick={toggleSound}
-          title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-        >
-          {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} color="#ef4444" />}
-        </button>
-
-        {/* Settings button */}
-        <button
-          className="header-action-btn desktop-only"
-          onClick={onOpenSettings}
-          title="Cài đặt"
-        >
-          <Settings size={16} />
-        </button>
-
-        {/* Logout button */}
-        <button
-          className="header-action-btn"
-          onClick={async () => {
-            await fetch('/api/auth/logout', { method: 'POST' });
-            window.location.href = '/login';
-          }}
-          title="Đăng xuất"
-          style={{ color: '#ef4444' }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </button>
       </div>
     </header>
   );
