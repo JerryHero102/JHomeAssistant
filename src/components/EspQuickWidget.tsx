@@ -150,7 +150,7 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
           onClick={onNavigateToEsp}
           title="Mở bảng điều khiển chi tiết ESP32"
         >
-          <span>Quản lý ESP32</span>
+          <span>Chi tiết</span>
           <ChevronRight size={15} />
         </button>
       </div>

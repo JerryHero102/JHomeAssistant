@@ -9,16 +9,14 @@ interface TopHeaderProps {
   onOpenMobileNav: () => void;
   onOpenSettings: () => void;
   outdoorTemp: number;
-  outdoorHumidity: number;
-  realAcPower: boolean;
-  realAcTemp: number;
+  outdoorHumidity?: number;
+  realAcPower?: boolean;
+  realAcTemp?: number;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeView,
   outdoorTemp,
-  realAcPower,
-  realAcTemp,
 }) => {
   const getViewTitle = () => {
     switch (activeView) {
@@ -41,26 +39,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div className="weather-badge" title="Nhiệt độ ngoài trời">
           <Sun size={14} color="#f59e0b" />
           <span><strong>{outdoorTemp.toFixed(1)}°C</strong></span>
-        </div>
-
-        {/* Real AC Live Pill */}
-        <div
-          className="weather-badge ac-live-pill"
-          style={{
-            borderColor: realAcPower ? 'rgba(14, 165, 233, 0.4)' : 'var(--border-subtle)',
-            color: realAcPower ? '#38bdf8' : 'var(--text-muted)',
-          }}
-        >
-          <span
-            style={{
-              width: '6px',
-              height: '6px',
-              borderRadius: '50%',
-              backgroundColor: realAcPower ? '#10b981' : '#64748b',
-              boxShadow: realAcPower ? '0 0 6px #10b981' : 'none',
-            }}
-          />
-          <span>{realAcPower ? `${realAcTemp}°C Bật` : 'Tắt'}</span>
         </div>
       </div>
     </header>
