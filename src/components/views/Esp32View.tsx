@@ -742,7 +742,7 @@ export const Esp32View: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    {state.relay ? "ĐANG BẬT" : "ĐANG NGẮT TẮT"}
+                    {state.relay ? "BẬT" : "TẮT"}
                   </span>
                 </div>
               </div>

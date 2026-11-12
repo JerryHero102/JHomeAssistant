@@ -5,7 +5,7 @@ export const INITIAL_DEVICES: ACState[] = [
     id: "comfee-real-150633093485098",
     name: "Máy Lạnh Comfee",
     room: "Phòng Khách",
-    model: "Comfee Inverter (39C337AA0000)",
+    model: "Comfee Inverter",
     online: true,
     power: false,
     targetTemp: 28,

@@ -46,7 +46,7 @@ ac_cache: Dict[str, Any] = {
     "id": f"comfee-real-{lan_bridge.DEVICE_ID}",
     "name": "Máy Lạnh Comfee",
     "room": "Phòng Khách",
-    "model": "Comfee Inverter (39C337AA0000)",
+    "model": "Comfee Inverter",
     "ip": COMFEE_DEFAULT_IP,
     "online": True,
     "power": False,

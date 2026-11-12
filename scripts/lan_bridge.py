@@ -109,7 +109,7 @@ def build_device_dict(dev: AC, current_ip: str) -> dict:
         "id": f"comfee-real-{DEVICE_ID}",
         "name": "Máy Lạnh Comfee",
         "room": "Phòng Khách",
-        "model": "Comfee Inverter (39C337AA0000)",
+        "model": "Comfee Inverter",
         "ip": current_ip,
         "online": bool(dev.online),
         "power": power,

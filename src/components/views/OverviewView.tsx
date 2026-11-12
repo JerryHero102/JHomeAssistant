@@ -122,7 +122,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
             <h2 className="overview-device-name">{primaryAC.name}</h2>
             <p className="overview-device-sub">
-              {primaryAC.room} • {primaryAC.model}
+              {primaryAC.room}
             </p>
           </div>
 
