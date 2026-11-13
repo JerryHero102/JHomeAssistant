@@ -26,6 +26,7 @@ export class MideaLanService {
   async queryRealAC(ip: string = this.ip): Promise<ACState | null> {
     return new Promise((resolve) => {
       execFile(
+        /*turbopackIgnore: true*/
         PYTHON_PATH,
         [BRIDGE_SCRIPT, 'query', ip],
         { timeout: 9000 },
@@ -59,6 +60,7 @@ export class MideaLanService {
     const task = async (): Promise<ACState | null> => {
       return new Promise((resolve) => {
         execFile(
+          /*turbopackIgnore: true*/
           PYTHON_PATH,
           [BRIDGE_SCRIPT, 'control', ip, JSON.stringify(updates)],
           { timeout: 12000 },

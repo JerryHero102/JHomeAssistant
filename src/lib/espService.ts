@@ -114,7 +114,7 @@ class EspService {
    */
   private async executeViaSerial(cmd: string): Promise<EspState | null> {
     return new Promise((resolve) => {
-      execFile(PYTHON_PATH, [BRIDGE_SCRIPT, cmd], { timeout: 2500 }, (error, stdout) => {
+      execFile(/*turbopackIgnore: true*/ PYTHON_PATH, [BRIDGE_SCRIPT, cmd], { timeout: 2500 }, (error, stdout) => {
         if (!error && stdout) {
           try {
             const data = JSON.parse(stdout.trim());
