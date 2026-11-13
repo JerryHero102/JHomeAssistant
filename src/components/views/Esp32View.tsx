@@ -9,7 +9,6 @@ import {
   Sparkles,
   RefreshCw,
   CheckCircle2,
-  Lightbulb,
   Activity,
   Radio,
   Thermometer,
@@ -143,7 +142,9 @@ export const Esp32View: React.FC = () => {
         auto_fan:
           action === "AUTO_ON"
             ? true
-            : action === "AUTO_OFF" || action === "RELAY1_OFF" || action === "RELAY_OFF"
+            : action === "AUTO_OFF" ||
+                action === "RELAY1_OFF" ||
+                action === "RELAY_OFF"
               ? false
               : action === "AUTO_TOGGLE"
                 ? !prev.auto_fan
@@ -280,11 +281,7 @@ export const Esp32View: React.FC = () => {
                     animation: state.online ? "pulse 2s infinite" : "none",
                   }}
                 />
-                {state.online
-                  ? isWifi
-                    ? "WI-FI ONLINE"
-                    : "USB SERIAL"
-                  : "NGOẠI TUYẾN"}
+                {state.online ? (isWifi ? "ONLINE" : "USB SERIAL") : "OFFLINE"}
               </span>
             </div>
           </div>
@@ -319,7 +316,7 @@ export const Esp32View: React.FC = () => {
             title="Nháy đèn kiểm tra phản hồi tức thì"
           >
             {/* <Sparkles size={14} color="#38bdf8" /> */}
-            <span>Test Chớp 3 Lần</span>
+            <span>Test ESP32</span>
           </button>
 
           <button
@@ -548,155 +545,6 @@ export const Esp32View: React.FC = () => {
           gap: "1.25rem",
         }}
       >
-        {/* Onboard LED (GPIO 8) Control Box */}
-        <div
-          className="widget-card"
-          style={{
-            border: state.led
-              ? "1px solid rgba(56, 189, 248, 0.4)"
-              : "1px solid var(--border-subtle)",
-            boxShadow: state.led
-              ? "0 8px 30px rgba(56, 189, 248, 0.12)"
-              : "var(--shadow-card)",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}
-        >
-          <div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "1rem",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                }}
-              >
-                <div
-                  style={{
-                    width: "38px",
-                    height: "38px",
-                    borderRadius: "10px",
-                    background: state.led
-                      ? "rgba(56, 189, 248, 0.25)"
-                      : "rgba(255, 255, 255, 0.05)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    transition: "all 0.3s ease",
-                  }}
-                >
-                  <Lightbulb
-                    size={20}
-                    color={state.led ? "#38bdf8" : "var(--text-muted)"}
-                  />
-                </div>
-                <div>
-                  <h3
-                    style={{
-                      fontSize: "1rem",
-                      fontWeight: 700,
-                      margin: 0,
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    Đèn LED Onboard
-                  </h3>
-                  <span
-                    style={{
-                      fontSize: "0.75rem",
-                      color: state.led ? "#38bdf8" : "var(--text-muted)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {state.blink
-                      ? "ĐANG NHẤP NHÁY"
-                      : state.led
-                        ? "ĐANG BẬT"
-                        : "ĐANG TẮT"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Glowing Orb */}
-              <div
-                style={{
-                  width: "18px",
-                  height: "18px",
-                  borderRadius: "50%",
-                  background: state.led
-                    ? "#38bdf8"
-                    : "rgba(255, 255, 255, 0.15)",
-                  boxShadow: state.led ? "0 0 16px #38bdf8" : "none",
-                  transition: "all 0.3s ease",
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-            <button
-              onClick={() => sendAction(state.led ? "OFF" : "ON")}
-              disabled={!state.online}
-              style={{
-                flex: "1 1 140px",
-                padding: "11px 16px",
-                borderRadius: "8px",
-                fontSize: "0.88rem",
-                fontWeight: 700,
-                border: "none",
-                cursor: state.online ? "pointer" : "not-allowed",
-                background: state.led
-                  ? "linear-gradient(135deg, #ef4444, #dc2626)"
-                  : "linear-gradient(135deg, #0284c7, #0369a1)",
-                color: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                boxShadow: state.led
-                  ? "0 4px 14px rgba(239, 68, 68, 0.3)"
-                  : "0 4px 14px rgba(2, 132, 199, 0.3)",
-                transition: "all 0.2s ease",
-              }}
-            >
-              <Power size={16} />
-              <span>{state.led ? "TẮT ĐÈN" : "BẬT ĐÈN"}</span>
-            </button>
-
-            <button
-              onClick={() => sendAction("BLINK")}
-              disabled={!state.online}
-              style={{
-                padding: "11px 16px",
-                borderRadius: "8px",
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                background: state.blink
-                  ? "rgba(245, 158, 11, 0.25)"
-                  : "rgba(255, 255, 255, 0.06)",
-                border: `1px solid ${state.blink ? "#f59e0b" : "var(--border-subtle)"}`,
-                color: state.blink ? "#f59e0b" : "var(--text-secondary)",
-                cursor: state.online ? "pointer" : "not-allowed",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <Zap size={15} />
-              <span>Blink (1s)</span>
-            </button>
-          </div>
-        </div>
-
         {/* Hardware 5V Relay 1 (GPIO 2 - Fan) Control Box */}
         <div
           className="widget-card"
@@ -756,7 +604,7 @@ export const Esp32View: React.FC = () => {
                       color: "var(--text-primary)",
                     }}
                   >
-                    Rơ-le 1 (Fan)
+                    Đèn
                   </h3>
                   <span
                     style={{
@@ -813,7 +661,9 @@ export const Esp32View: React.FC = () => {
           {/* Action Buttons */}
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
-              onClick={() => sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")}
+              onClick={() =>
+                sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")
+              }
               disabled={!state.online}
               style={{
                 flex: "1 1 120px",
@@ -838,7 +688,7 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <Power size={16} />
-              <span>{state.relay1 ? "TẮT RƠ-LE 1" : "BẬT RƠ-LE 1"}</span>
+              <span>{state.relay1 ? "TẮT" : "BẬT"}</span>
             </button>
 
             <button
@@ -930,7 +780,7 @@ export const Esp32View: React.FC = () => {
                       color: "var(--text-primary)",
                     }}
                   >
-                    Rơ-le 2 (Kênh 2)
+                    Quạt
                   </h3>
                   <span
                     style={{
@@ -967,7 +817,9 @@ export const Esp32View: React.FC = () => {
           {/* Action Buttons */}
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
-              onClick={() => sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")}
+              onClick={() =>
+                sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")
+              }
               disabled={!state.online}
               style={{
                 flex: "1 1 120px",
@@ -992,7 +844,7 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <Power size={16} />
-              <span>{state.relay2 ? "TẮT RƠ-LE 2" : "BẬT RƠ-LE 2"}</span>
+              <span>{state.relay2 ? "TẮT" : "BẬT"}</span>
             </button>
           </div>
         </div>
