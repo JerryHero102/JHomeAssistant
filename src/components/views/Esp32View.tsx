@@ -92,14 +92,11 @@ export const Esp32View: React.FC = () => {
       | "AUTO_OFF"
       | "AUTO_TOGGLE",
   ) => {
-    if (actionLoading) return;
-    setActionLoading(true);
-
     if (action === "ON" || action.endsWith("_ON")) sounds.playPowerOn();
     else if (action === "OFF" || action.endsWith("_OFF")) sounds.playPowerOff();
     else sounds.playModeChime();
 
-    // Optimistic UI update
+    // Optimistic UI update - Phản hồi tức thì ngay khi chạm ngón tay
     setState((prev) => {
       let nextR1 = prev.relay1 ?? false;
       let nextR2 = prev.relay2 ?? false;
@@ -173,8 +170,6 @@ export const Esp32View: React.FC = () => {
     } catch (err: unknown) {
       const error = err as Error;
       addLog(`Lỗi gửi lệnh [${action}]: ${error.message}`, "err");
-    } finally {
-      setActionLoading(false);
     }
   };
 
@@ -650,7 +645,7 @@ export const Esp32View: React.FC = () => {
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
               onClick={() => sendAction(state.led ? "OFF" : "ON")}
-              disabled={!state.online || actionLoading}
+              disabled={!state.online}
               style={{
                 flex: "1 1 140px",
                 padding: "11px 16px",
@@ -679,7 +674,7 @@ export const Esp32View: React.FC = () => {
 
             <button
               onClick={() => sendAction("BLINK")}
-              disabled={!state.online || actionLoading}
+              disabled={!state.online}
               style={{
                 padding: "11px 16px",
                 borderRadius: "8px",
@@ -819,7 +814,7 @@ export const Esp32View: React.FC = () => {
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
               onClick={() => sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")}
-              disabled={!state.online || actionLoading}
+              disabled={!state.online}
               style={{
                 flex: "1 1 120px",
                 padding: "11px 16px",
@@ -850,7 +845,7 @@ export const Esp32View: React.FC = () => {
               onClick={() =>
                 sendAction(state.auto_fan ? "AUTO_OFF" : "AUTO_ON")
               }
-              disabled={!state.online || actionLoading}
+              disabled={!state.online}
               style={{
                 padding: "11px 16px",
                 borderRadius: "8px",
@@ -973,7 +968,7 @@ export const Esp32View: React.FC = () => {
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
               onClick={() => sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")}
-              disabled={!state.online || actionLoading}
+              disabled={!state.online}
               style={{
                 flex: "1 1 120px",
                 padding: "11px 16px",

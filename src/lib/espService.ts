@@ -43,8 +43,10 @@ class EspService {
   private async executeViaWifi(cmd: string): Promise<EspState | null> {
     const urlsToTry = [
       `http://${this.cachedIp}`,
-      ESP_MDNS,
     ];
+    if (this.cachedIp !== ESP_WIFI_IP) {
+      urlsToTry.push(`http://${ESP_WIFI_IP}`);
+    }
 
     for (const baseUrl of urlsToTry) {
       try {
@@ -70,7 +72,7 @@ class EspService {
           headers: {
             'X-ESP-KEY': API_SECRET_KEY,
           },
-          signal: AbortSignal.timeout(2000),
+          signal: AbortSignal.timeout(1200),
         });
 
         if (res.ok) {
@@ -157,8 +159,10 @@ class EspService {
    * Main executor with auto-switching (Serial <-> Wi-Fi)
    */
   async executeCommand(cmd: string): Promise<EspState> {
+    const isAction = cmd !== 'STATUS';
+
     const task = async (): Promise<EspState> => {
-      // 1. Thử qua Wi-Fi trước (để bạn có thể rút cáp USB đặt mạch bất cứ đâu)
+      // 1. Thử qua Wi-Fi trước (đáp ứng ngay lập tức trong vài mili-giây)
       const wifiResult = await this.executeViaWifi(cmd);
       if (wifiResult && wifiResult.online) {
         return wifiResult;
@@ -183,6 +187,11 @@ class EspService {
         success: false,
       };
     };
+
+    // Lệnh tương tác người dùng (Bấm nút) được ưu tiên chạy ngay lập tức, không chờ hàng đợi polling
+    if (isAction) {
+      return task();
+    }
 
     const promise = this.queue.then(task, task);
     this.queue = promise.catch(() => {});
