@@ -30,6 +30,8 @@ export const Esp32View: React.FC = () => {
     ssid: "MAI VAN KHANH",
     rssi: -61,
     relay: false,
+    relay1: false,
+    relay2: false,
     auto_fan: false,
   });
 
@@ -80,6 +82,12 @@ export const Esp32View: React.FC = () => {
       | "RELAY_ON"
       | "RELAY_OFF"
       | "RELAY_TOGGLE"
+      | "RELAY1_ON"
+      | "RELAY1_OFF"
+      | "RELAY1_TOGGLE"
+      | "RELAY2_ON"
+      | "RELAY2_OFF"
+      | "RELAY2_TOGGLE"
       | "AUTO_ON"
       | "AUTO_OFF"
       | "AUTO_TOGGLE",
@@ -87,44 +95,64 @@ export const Esp32View: React.FC = () => {
     if (actionLoading) return;
     setActionLoading(true);
 
-    if (action === "ON" || action === "RELAY_ON") sounds.playPowerOn();
-    else if (action === "OFF" || action === "RELAY_OFF") sounds.playPowerOff();
+    if (action === "ON" || action.endsWith("_ON")) sounds.playPowerOn();
+    else if (action === "OFF" || action.endsWith("_OFF")) sounds.playPowerOff();
     else sounds.playModeChime();
 
     // Optimistic UI update
-    setState((prev) => ({
-      ...prev,
-      led:
-        action === "ON"
-          ? true
-          : action === "OFF"
-            ? false
-            : action === "TOGGLE"
-              ? !prev.led
-              : prev.led,
-      blink:
-        action === "BLINK"
-          ? !prev.blink
-          : action.startsWith("RELAY") || action.startsWith("AUTO")
-            ? prev.blink
-            : false,
-      relay:
-        action === "RELAY_ON"
-          ? true
-          : action === "RELAY_OFF"
-            ? false
-            : action === "RELAY_TOGGLE"
-              ? !prev.relay
-              : prev.relay,
-      auto_fan:
-        action === "AUTO_ON"
-          ? true
-          : action === "AUTO_OFF" || action === "RELAY_OFF"
-            ? false
-            : action === "AUTO_TOGGLE"
-              ? !prev.auto_fan
-              : prev.auto_fan,
-    }));
+    setState((prev) => {
+      let nextR1 = prev.relay1 ?? false;
+      let nextR2 = prev.relay2 ?? false;
+
+      if (action === "RELAY1_ON") nextR1 = true;
+      else if (action === "RELAY1_OFF") nextR1 = false;
+      else if (action === "RELAY1_TOGGLE") nextR1 = !nextR1;
+
+      if (action === "RELAY2_ON") nextR2 = true;
+      else if (action === "RELAY2_OFF") nextR2 = false;
+      else if (action === "RELAY2_TOGGLE") nextR2 = !nextR2;
+
+      if (action === "RELAY_ON") {
+        nextR1 = true;
+        nextR2 = true;
+      } else if (action === "RELAY_OFF") {
+        nextR1 = false;
+        nextR2 = false;
+      } else if (action === "RELAY_TOGGLE") {
+        const anyOn = nextR1 || nextR2;
+        nextR1 = !anyOn;
+        nextR2 = !anyOn;
+      }
+
+      return {
+        ...prev,
+        led:
+          action === "ON"
+            ? true
+            : action === "OFF"
+              ? false
+              : action === "TOGGLE"
+                ? !prev.led
+                : prev.led,
+        blink:
+          action === "BLINK"
+            ? !prev.blink
+            : action.startsWith("RELAY") || action.startsWith("AUTO")
+              ? prev.blink
+              : false,
+        relay: nextR1 || nextR2,
+        relay1: nextR1,
+        relay2: nextR2,
+        auto_fan:
+          action === "AUTO_ON"
+            ? true
+            : action === "AUTO_OFF" || action === "RELAY1_OFF" || action === "RELAY_OFF"
+              ? false
+              : action === "AUTO_TOGGLE"
+                ? !prev.auto_fan
+                : prev.auto_fan,
+      };
+    });
 
     try {
       const res = await fetch("/api/esp", {
@@ -674,14 +702,14 @@ export const Esp32View: React.FC = () => {
           </div>
         </div>
 
-        {/* Hardware 5V Relay (GPIO 2) Control Box */}
+        {/* Hardware 5V Relay 1 (GPIO 2 - Fan) Control Box */}
         <div
           className="widget-card"
           style={{
-            border: state.relay
+            border: state.relay1
               ? "1px solid rgba(16, 185, 129, 0.4)"
               : "1px solid var(--border-subtle)",
-            boxShadow: state.relay
+            boxShadow: state.relay1
               ? "0 8px 30px rgba(16, 185, 129, 0.12)"
               : "var(--shadow-card)",
             display: "flex",
@@ -710,7 +738,7 @@ export const Esp32View: React.FC = () => {
                     width: "38px",
                     height: "38px",
                     borderRadius: "10px",
-                    background: state.relay
+                    background: state.relay1
                       ? "rgba(16, 185, 129, 0.25)"
                       : "rgba(255, 255, 255, 0.05)",
                     display: "flex",
@@ -721,7 +749,7 @@ export const Esp32View: React.FC = () => {
                 >
                   <Power
                     size={20}
-                    color={state.relay ? "#10b981" : "var(--text-muted)"}
+                    color={state.relay1 ? "#10b981" : "var(--text-muted)"}
                   />
                 </div>
                 <div>
@@ -733,16 +761,16 @@ export const Esp32View: React.FC = () => {
                       color: "var(--text-primary)",
                     }}
                   >
-                    Fan
+                    Rơ-le 1 (Fan)
                   </h3>
                   <span
                     style={{
                       fontSize: "0.75rem",
-                      color: state.relay ? "#10b981" : "var(--text-muted)",
+                      color: state.relay1 ? "#10b981" : "var(--text-muted)",
                       fontWeight: 600,
                     }}
                   >
-                    {state.relay ? "BẬT" : "TẮT"}
+                    {state.relay1 ? "BẬT (GPIO 2)" : "TẮT (GPIO 2)"}
                   </span>
                 </div>
               </div>
@@ -776,10 +804,10 @@ export const Esp32View: React.FC = () => {
                     width: "18px",
                     height: "18px",
                     borderRadius: "50%",
-                    background: state.relay
+                    background: state.relay1
                       ? "#10b981"
                       : "rgba(255, 255, 255, 0.15)",
-                    boxShadow: state.relay ? "0 0 16px #10b981" : "none",
+                    boxShadow: state.relay1 ? "0 0 16px #10b981" : "none",
                     transition: "all 0.3s ease",
                   }}
                 />
@@ -790,7 +818,7 @@ export const Esp32View: React.FC = () => {
           {/* Action Buttons */}
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button
-              onClick={() => sendAction(state.relay ? "RELAY_OFF" : "RELAY_ON")}
+              onClick={() => sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")}
               disabled={!state.online || actionLoading}
               style={{
                 flex: "1 1 120px",
@@ -800,7 +828,7 @@ export const Esp32View: React.FC = () => {
                 fontWeight: 700,
                 border: "none",
                 cursor: state.online ? "pointer" : "not-allowed",
-                background: state.relay
+                background: state.relay1
                   ? "linear-gradient(135deg, #ef4444, #dc2626)"
                   : "linear-gradient(135deg, #10b981, #059669)",
                 color: "#ffffff",
@@ -808,14 +836,14 @@ export const Esp32View: React.FC = () => {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "8px",
-                boxShadow: state.relay
+                boxShadow: state.relay1
                   ? "0 4px 14px rgba(239, 68, 68, 0.3)"
                   : "0 4px 14px rgba(16, 185, 129, 0.3)",
                 transition: "all 0.2s ease",
               }}
             >
               <Power size={16} />
-              <span>{state.relay ? "TẮT RƠ-LE" : "BẬT RƠ-LE"}</span>
+              <span>{state.relay1 ? "TẮT RƠ-LE 1" : "BẬT RƠ-LE 1"}</span>
             </button>
 
             <button
@@ -844,6 +872,132 @@ export const Esp32View: React.FC = () => {
             >
               <Cpu size={15} />
               <span>{state.auto_fan ? "Đang Auto" : "Bật Auto"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Hardware 5V Relay 2 (GPIO 1 - Kênh 2) Control Box */}
+        <div
+          className="widget-card"
+          style={{
+            border: state.relay2
+              ? "1px solid rgba(139, 92, 246, 0.4)"
+              : "1px solid var(--border-subtle)",
+            boxShadow: state.relay2
+              ? "0 8px 30px rgba(139, 92, 246, 0.12)"
+              : "var(--shadow-card)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "1rem",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                }}
+              >
+                <div
+                  style={{
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "10px",
+                    background: state.relay2
+                      ? "rgba(139, 92, 246, 0.25)"
+                      : "rgba(255, 255, 255, 0.05)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  <Power
+                    size={20}
+                    color={state.relay2 ? "#a855f7" : "var(--text-muted)"}
+                  />
+                </div>
+                <div>
+                  <h3
+                    style={{
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      margin: 0,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    Rơ-le 2 (Kênh 2)
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: state.relay2 ? "#a855f7" : "var(--text-muted)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {state.relay2 ? "BẬT (GPIO 1)" : "TẮT (GPIO 1)"}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
+                {/* Glowing Orb */}
+                <div
+                  style={{
+                    width: "18px",
+                    height: "18px",
+                    borderRadius: "50%",
+                    background: state.relay2
+                      ? "#a855f7"
+                      : "rgba(255, 255, 255, 0.15)",
+                    boxShadow: state.relay2 ? "0 0 16px #a855f7" : "none",
+                    transition: "all 0.3s ease",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+            <button
+              onClick={() => sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")}
+              disabled={!state.online || actionLoading}
+              style={{
+                flex: "1 1 120px",
+                padding: "11px 16px",
+                borderRadius: "8px",
+                fontSize: "0.88rem",
+                fontWeight: 700,
+                border: "none",
+                cursor: state.online ? "pointer" : "not-allowed",
+                background: state.relay2
+                  ? "linear-gradient(135deg, #ef4444, #dc2626)"
+                  : "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                boxShadow: state.relay2
+                  ? "0 4px 14px rgba(239, 68, 68, 0.3)"
+                  : "0 4px 14px rgba(139, 92, 246, 0.3)",
+                transition: "all 0.2s ease",
+              }}
+            >
+              <Power size={16} />
+              <span>{state.relay2 ? "TẮT RƠ-LE 2" : "BẬT RƠ-LE 2"}</span>
             </button>
           </div>
         </div>

@@ -77,6 +77,8 @@ esp_cache: Dict[str, Any] = {
     "led": False,
     "blink": False,
     "relay": False,
+    "relay1": False,
+    "relay2": False,
     "auto_fan": False,
     "temp_on": 30.0,
     "temp_off": 29.0,
@@ -346,6 +348,9 @@ async def post_esp(body: EspBody):
         params["action"] = action
     elif action == "BLINK":
         endpoint = f"http://{ESP32_IP}/api/blink"
+    elif action.startswith("RELAY1_") or action.startswith("RELAY2_"):
+        endpoint = f"http://{ESP32_IP}/api/relay"
+        params["action"] = action
     elif action.startswith("RELAY_"):
         endpoint = f"http://{ESP32_IP}/api/relay"
         params["action"] = action.replace("RELAY_", "")

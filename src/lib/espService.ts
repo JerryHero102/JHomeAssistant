@@ -17,6 +17,8 @@ export interface EspState {
   oled?: boolean;
   screen_text?: string;
   relay?: boolean;
+  relay1?: boolean;
+  relay2?: boolean;
   auto_fan?: boolean;
   temp_on?: number;
   temp_off?: number;
@@ -51,6 +53,8 @@ class EspService {
           endpoint = `${baseUrl}/api/led?action=${cmd}`;
         } else if (cmd === 'BLINK') {
           endpoint = `${baseUrl}/api/blink`;
+        } else if (cmd.startsWith('RELAY1_') || cmd.startsWith('RELAY2_')) {
+          endpoint = `${baseUrl}/api/relay?action=${cmd}`;
         } else if (cmd === 'RELAY_ON' || cmd === 'RELAY_OFF' || cmd === 'RELAY_TOGGLE') {
           const act = cmd.replace('RELAY_', '');
           endpoint = `${baseUrl}/api/relay?action=${act}`;
@@ -88,6 +92,8 @@ class EspService {
             oled: !!json.oled,
             screen_text: json.screen_text || '',
             relay: !!json.relay,
+            relay1: !!json.relay1,
+            relay2: !!json.relay2,
             auto_fan: typeof json.auto_fan === 'boolean' ? json.auto_fan : false,
             temp_on: typeof json.temp_on === 'number' ? json.temp_on : 30.0,
             temp_off: typeof json.temp_off === 'number' ? json.temp_off : 29.0,
@@ -127,6 +133,8 @@ class EspService {
                 oled: !!data.oled,
                 screen_text: data.screen_text || '',
                 relay: !!data.relay,
+                relay1: !!data.relay1,
+                relay2: !!data.relay2,
                 auto_fan: typeof data.auto_fan === 'boolean' ? data.auto_fan : false,
                 temp_on: typeof data.temp_on === 'number' ? data.temp_on : 30.0,
                 temp_off: typeof data.temp_off === 'number' ? data.temp_off : 29.0,
