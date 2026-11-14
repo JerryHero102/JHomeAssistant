@@ -4,10 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   Cpu,
   Power,
-  Zap,
-  RefreshCw,
   ChevronRight,
-  CheckCircle2,
   Lightbulb,
   Thermometer,
 } from "lucide-react";
@@ -29,10 +26,10 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
     uptime: 0,
     port: "192.168.1.46",
     transport: "wifi_lan",
+    relay: false,
+    relay1: false,
+    relay2: false,
   });
-  const [loading, setLoading] = useState<boolean>(true);
-  const [actionLoading, setActionLoading] = useState<boolean>(false);
-  const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -43,8 +40,6 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
       }
     } catch (err) {
       console.error("Lỗi lấy trạng thái ESP32:", err);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -54,19 +49,28 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
-  const sendAction = async (action: "ON" | "OFF" | "TOGGLE" | "BLINK") => {
-    if (actionLoading) return;
-    setActionLoading(true);
-
-    if (action === "ON") sounds.playPowerOn();
-    else if (action === "OFF") sounds.playPowerOff();
+  const sendAction = async (
+    action: "RELAY1_ON" | "RELAY1_OFF" | "RELAY2_ON" | "RELAY2_OFF"
+  ) => {
+    if (action.endsWith("_ON")) sounds.playPowerOn();
+    else if (action.endsWith("_OFF")) sounds.playPowerOff();
     else sounds.playModeChime();
 
     // Optimistic UI update
     setState((prev) => ({
       ...prev,
-      led: action === "ON" ? true : action === "OFF" ? false : !prev.led,
-      blink: action === "BLINK" ? !prev.blink : false,
+      relay1:
+        action === "RELAY1_ON"
+          ? true
+          : action === "RELAY1_OFF"
+            ? false
+            : prev.relay1,
+      relay2:
+        action === "RELAY2_ON"
+          ? true
+          : action === "RELAY2_OFF"
+            ? false
+            : prev.relay2,
     }));
 
     try {
@@ -77,23 +81,14 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
       });
       const json = await res.json();
       if (json.success && json.data) {
-        setState(json.data);
+        setState((prev) => ({
+          ...prev,
+          ...json.data,
+        }));
       }
     } catch (err) {
       console.error("Lỗi gửi lệnh ESP32:", err);
-    } finally {
-      setActionLoading(false);
     }
-  };
-
-  const handleQuickRefresh = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setLoading(true);
-    setRefreshSuccess(false);
-    sounds.playModeChime();
-    await fetchStatus();
-    setRefreshSuccess(true);
-    setTimeout(() => setRefreshSuccess(false), 2000);
   };
 
   return (
@@ -102,7 +97,9 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
       <div className="esp-quick-header">
         <div className="esp-quick-title-area">
           <div
-            className={`esp-quick-icon-box ${state.online ? "online" : ""} ${state.led ? "led-active" : ""}`}
+            className={`esp-quick-icon-box ${state.online ? "online" : ""} ${
+              state.relay1 || state.relay2 ? "led-active" : ""
+            }`}
           >
             <Cpu size={18} />
           </div>
@@ -110,21 +107,48 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
             <div className="esp-quick-name-row">
               <span className="esp-quick-title">ESP32 Smart Hub</span>
               <span
-                className={`esp-quick-status-pill ${state.online ? "online" : "offline"}`}
+                className={`esp-quick-status-pill ${
+                  state.online ? "online" : "offline"
+                }`}
               >
                 <span className="esp-pulse-dot" />
-                {state.online
-                  ? `Wi-Fi • ${state.ip || "192.168.1.46"}`
-                  : "Ngoại tuyến"}
+                {state.online ? "Online" : "Offline"}
               </span>
+
+              {/* Tag Trạng Thái Đèn (Relay 1) */}
               <span
-                className={`esp-quick-led-tag ${state.led ? "on" : "off"} ${state.blink ? "blink" : ""}`}
+                className={`esp-quick-led-tag ${state.relay1 ? "on" : "off"}`}
+                style={
+                  state.relay1
+                    ? {
+                        background: "rgba(16, 185, 129, 0.15)",
+                        color: "#10b981",
+                        borderColor: "rgba(16, 185, 129, 0.35)",
+                      }
+                    : {}
+                }
               >
                 <Lightbulb size={12} />
-                <span>
-                  {state.blink ? "Blink" : state.led ? "LED Bật" : "LED Tắt"}
-                </span>
+                <span>{state.relay1 ? "Đèn Bật" : "Đèn Tắt"}</span>
               </span>
+
+              {/* Tag Trạng Thái Quạt (Relay 2) */}
+              <span
+                className={`esp-quick-led-tag ${state.relay2 ? "on" : "off"}`}
+                style={
+                  state.relay2
+                    ? {
+                        background: "rgba(139, 92, 246, 0.15)",
+                        color: "#a855f7",
+                        borderColor: "rgba(139, 92, 246, 0.35)",
+                      }
+                    : {}
+                }
+              >
+                <Power size={12} />
+                <span>{state.relay2 ? "Quạt Bật" : "Quạt Tắt"}</span>
+              </span>
+
               {typeof state.temp === "number" && state.temp > 0 ? (
                 <span
                   className="esp-quick-led-tag on"
@@ -155,46 +179,72 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
         </button>
       </div>
 
-      {/* Quick Action Buttons Row */}
+      {/* Quick Action Buttons Row: Đèn & Quạt */}
       <div className="esp-quick-actions-bar">
-        {/* Button 1: Power / LED Toggle */}
+        {/* Button 1: Đèn (Relay 1) */}
         <button
-          className={`esp-quick-btn esp-btn-toggle ${state.led ? "active-power" : ""}`}
-          onClick={() => sendAction(state.led ? "OFF" : "ON")}
-          disabled={!state.online || actionLoading}
-          title={state.led ? "Tắt đèn LED (GPIO 8)" : "Bật đèn LED (GPIO 8)"}
+          className="esp-quick-btn"
+          onClick={() =>
+            sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")
+          }
+          disabled={!state.online}
+          title={state.relay1 ? "Tắt Đèn" : "Bật Đèn"}
+          style={{
+            flex: "1 1 140px",
+            justifyContent: "center",
+            padding: "9px 16px",
+            fontSize: "0.85rem",
+            fontWeight: 700,
+            borderRadius: "8px",
+            cursor: state.online ? "pointer" : "not-allowed",
+            background: state.relay1
+              ? "linear-gradient(135deg, #10b981, #059669)"
+              : "rgba(255, 255, 255, 0.05)",
+            color: state.relay1 ? "#ffffff" : "var(--text-secondary)",
+            border: state.relay1
+              ? "1px solid transparent"
+              : "1px solid var(--border-subtle)",
+            boxShadow: state.relay1
+              ? "0 4px 14px rgba(16, 185, 129, 0.3)"
+              : "none",
+            transition: "all 0.2s ease",
+          }}
         >
           <Power size={15} />
-          <span>{state.led ? "Tắt Đèn" : "Bật Đèn"}</span>
-        </button>
-        {/* Button 2: Blink Mode */}
-        <button
-          className={`esp-quick-btn esp-btn-blink ${state.blink ? "active-blink" : ""}`}
-          onClick={() => sendAction("BLINK")}
-          disabled={!state.online || actionLoading}
-          title="Chế độ nhấp nháy đèn báo hiệu (1 giây)"
-        >
-          <span>{state.blink ? "Đang Blink" : "Nhấp Nháy"}</span>
+          <span>{state.relay1 ? "Tắt Đèn" : "Bật Đèn"}</span>
         </button>
 
-        {/* Button 3: Quick Ping / Sync */}
+        {/* Button 2: Quạt (Relay 2) */}
         <button
-          className="esp-quick-btn esp-btn-ping"
-          onClick={handleQuickRefresh}
-          disabled={loading}
-          title="Kiểm tra kết nối và cập nhật trạng thái"
+          className="esp-quick-btn"
+          onClick={() =>
+            sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")
+          }
+          disabled={!state.online}
+          title={state.relay2 ? "Tắt Quạt" : "Bật Quạt"}
+          style={{
+            flex: "1 1 140px",
+            justifyContent: "center",
+            padding: "9px 16px",
+            fontSize: "0.85rem",
+            fontWeight: 700,
+            borderRadius: "8px",
+            cursor: state.online ? "pointer" : "not-allowed",
+            background: state.relay2
+              ? "linear-gradient(135deg, #8b5cf6, #7c3aed)"
+              : "rgba(255, 255, 255, 0.05)",
+            color: state.relay2 ? "#ffffff" : "var(--text-secondary)",
+            border: state.relay2
+              ? "1px solid transparent"
+              : "1px solid var(--border-subtle)",
+            boxShadow: state.relay2
+              ? "0 4px 14px rgba(139, 92, 246, 0.3)"
+              : "none",
+            transition: "all 0.2s ease",
+          }}
         >
-          {refreshSuccess ? (
-            <>
-              <CheckCircle2 size={14} color="#10b981" />
-              <span style={{ color: "#10b981" }}>OK</span>
-            </>
-          ) : (
-            <>
-              <RefreshCw size={14} className={loading ? "spin-icon" : ""} />
-              <span>Ping</span>
-            </>
-          )}
+          <Power size={15} />
+          <span>{state.relay2 ? "Tắt Quạt" : "Bật Quạt"}</span>
         </button>
       </div>
     </div>

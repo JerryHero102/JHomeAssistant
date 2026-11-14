@@ -215,47 +215,6 @@ export const SystemMonitorView: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. GPU Graphics Card */}
-        <div className="hardware-card">
-          <div className="hardware-card-head">
-            <div className="hardware-title-box">
-              <div className="hardware-icon-box gpu">
-                <Activity size={18} />
-              </div>
-              <div className="hardware-title-text">
-                <h3>Card Đồ Họa (GPU)</h3>
-                <p>Intel Iris Xe Graphics</p>
-              </div>
-            </div>
-            {metrics.gpu.tempCelsius && (
-              <div
-                className="temp-pill"
-                style={{
-                  color: getTempColor(metrics.gpu.tempCelsius),
-                  borderColor: `${getTempColor(metrics.gpu.tempCelsius)}44`,
-                  background: `${getTempColor(metrics.gpu.tempCelsius)}15`,
-                }}
-              >
-                <Flame size={13} />
-                <span>{metrics.gpu.tempCelsius}°C</span>
-              </div>
-            )}
-          </div>
-
-          <div className="hardware-stat-main">
-            <div className="stat-value-large" style={{ color: '#10b981' }}>
-              Hoạt Động
-            </div>
-            <div className="stat-subtext">TigerLake GT2 • Hardware Acceleration</div>
-          </div>
-
-          <div className="gpu-feature-tags">
-            <span className="feature-tag">TigerLake GT2</span>
-            <span className="feature-tag">Vulkan / OpenGL</span>
-            <span className="feature-tag">Tiết Kiệm Điện</span>
-          </div>
-        </div>
-
         {/* 4. NVMe SSD Storage Card (Multi-Partition) */}
         <div className="hardware-card">
           <div className="hardware-card-head">

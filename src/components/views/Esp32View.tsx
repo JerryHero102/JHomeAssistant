@@ -494,31 +494,6 @@ export const Esp32View: React.FC = () => {
               marginBottom: "4px",
             }}
           >
-            CHIP XỬ LÝ
-          </div>
-          <div
-            style={{
-              fontSize: "1.05rem",
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <Cpu size={16} />
-            <span>{state.chip}</span>
-          </div>
-        </div>
-
-        <div className="widget-card" style={{ padding: "1rem" }}>
-          <div
-            style={{
-              fontSize: "0.75rem",
-              color: "var(--text-muted)",
-              marginBottom: "4px",
-            }}
-          >
             THỜI GIAN HOẠT ĐỘNG
           </div>
           <div
@@ -545,7 +520,7 @@ export const Esp32View: React.FC = () => {
           gap: "1.25rem",
         }}
       >
-        {/* Hardware 5V Relay 1 (GPIO 2 - Fan) Control Box */}
+        {/* Hardware 5V Relay 1 (Đèn) Control Box */}
         <div
           className="widget-card"
           style={{
@@ -613,7 +588,7 @@ export const Esp32View: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    {state.relay1 ? "BẬT (GPIO 2)" : "TẮT (GPIO 2)"}
+                    {state.relay1 ? "BẬT" : "TẮT"}
                   </span>
                 </div>
               </div>
@@ -621,26 +596,6 @@ export const Esp32View: React.FC = () => {
               <div
                 style={{ display: "flex", alignItems: "center", gap: "8px" }}
               >
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    padding: "3px 8px",
-                    borderRadius: "12px",
-                    background: state.auto_fan
-                      ? "rgba(16, 185, 129, 0.15)"
-                      : "rgba(255, 255, 255, 0.08)",
-                    color: state.auto_fan ? "#10b981" : "var(--text-muted)",
-                    fontWeight: 700,
-                    border: `1px solid ${
-                      state.auto_fan
-                        ? "rgba(16, 185, 129, 0.3)"
-                        : "var(--border-subtle)"
-                    }`,
-                  }}
-                >
-                  {state.auto_fan ? "AUTO: ≥30°C BẬT | ≤29°C TẮT" : "THỦ CÔNG"}
-                </span>
-
                 {/* Glowing Orb */}
                 <div
                   style={{
@@ -666,7 +621,7 @@ export const Esp32View: React.FC = () => {
               }
               disabled={!state.online}
               style={{
-                flex: "1 1 120px",
+                flex: "1",
                 padding: "11px 16px",
                 borderRadius: "8px",
                 fontSize: "0.88rem",
@@ -688,40 +643,12 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <Power size={16} />
-              <span>{state.relay1 ? "TẮT" : "BẬT"}</span>
-            </button>
-
-            <button
-              onClick={() =>
-                sendAction(state.auto_fan ? "AUTO_OFF" : "AUTO_ON")
-              }
-              disabled={!state.online}
-              style={{
-                padding: "11px 16px",
-                borderRadius: "8px",
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                background: state.auto_fan
-                  ? "rgba(16, 185, 129, 0.2)"
-                  : "rgba(255, 255, 255, 0.06)",
-                border: `1px solid ${
-                  state.auto_fan ? "#10b981" : "var(--border-subtle)"
-                }`,
-                color: state.auto_fan ? "#10b981" : "var(--text-secondary)",
-                cursor: state.online ? "pointer" : "not-allowed",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "6px",
-              }}
-            >
-              <Cpu size={15} />
-              <span>{state.auto_fan ? "Đang Auto" : "Bật Auto"}</span>
+              <span>{state.relay1 ? "TẮT ĐÈN" : "BẬT ĐÈN"}</span>
             </button>
           </div>
         </div>
 
-        {/* Hardware 5V Relay 2 (GPIO 1 - Kênh 2) Control Box */}
+        {/* Hardware 5V Relay 2 (Quạt) Control Box */}
         <div
           className="widget-card"
           style={{
@@ -789,7 +716,7 @@ export const Esp32View: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    {state.relay2 ? "BẬT (GPIO 1)" : "TẮT (GPIO 1)"}
+                    {state.relay2 ? "BẬT" : "TẮT"}
                   </span>
                 </div>
               </div>
@@ -822,7 +749,7 @@ export const Esp32View: React.FC = () => {
               }
               disabled={!state.online}
               style={{
-                flex: "1 1 120px",
+                flex: "1",
                 padding: "11px 16px",
                 borderRadius: "8px",
                 fontSize: "0.88rem",
@@ -844,7 +771,7 @@ export const Esp32View: React.FC = () => {
               }}
             >
               <Power size={16} />
-              <span>{state.relay2 ? "TẮT" : "BẬT"}</span>
+              <span>{state.relay2 ? "TẮT QUẠT" : "BẬT QUẠT"}</span>
             </button>
           </div>
         </div>
