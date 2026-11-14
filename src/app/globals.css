@@ -2869,11 +2869,11 @@ input, select, textarea {
 }
 
 .esp-quick-actions-bar {
-  display: flex;
-  gap: 0.65rem;
-  align-items: center;
-  flex-wrap: wrap;
-  padding-top: 0.65rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding-top: 0.85rem;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 

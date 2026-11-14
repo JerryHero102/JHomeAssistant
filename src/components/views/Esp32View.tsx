@@ -653,10 +653,10 @@ export const Esp32View: React.FC = () => {
           className="widget-card"
           style={{
             border: state.relay2
-              ? "1px solid rgba(139, 92, 246, 0.4)"
+              ? "1px solid rgba(16, 185, 129, 0.4)"
               : "1px solid var(--border-subtle)",
             boxShadow: state.relay2
-              ? "0 8px 30px rgba(139, 92, 246, 0.12)"
+              ? "0 8px 30px rgba(16, 185, 129, 0.12)"
               : "var(--shadow-card)",
             display: "flex",
             flexDirection: "column",
@@ -685,7 +685,7 @@ export const Esp32View: React.FC = () => {
                     height: "38px",
                     borderRadius: "10px",
                     background: state.relay2
-                      ? "rgba(139, 92, 246, 0.25)"
+                      ? "rgba(16, 185, 129, 0.25)"
                       : "rgba(255, 255, 255, 0.05)",
                     display: "flex",
                     alignItems: "center",
@@ -695,7 +695,7 @@ export const Esp32View: React.FC = () => {
                 >
                   <Power
                     size={20}
-                    color={state.relay2 ? "#a855f7" : "var(--text-muted)"}
+                    color={state.relay2 ? "#10b981" : "var(--text-muted)"}
                   />
                 </div>
                 <div>
@@ -712,7 +712,7 @@ export const Esp32View: React.FC = () => {
                   <span
                     style={{
                       fontSize: "0.75rem",
-                      color: state.relay2 ? "#a855f7" : "var(--text-muted)",
+                      color: state.relay2 ? "#10b981" : "var(--text-muted)",
                       fontWeight: 600,
                     }}
                   >
@@ -731,9 +731,9 @@ export const Esp32View: React.FC = () => {
                     height: "18px",
                     borderRadius: "50%",
                     background: state.relay2
-                      ? "#a855f7"
+                      ? "#10b981"
                       : "rgba(255, 255, 255, 0.15)",
-                    boxShadow: state.relay2 ? "0 0 16px #a855f7" : "none",
+                    boxShadow: state.relay2 ? "0 0 16px #10b981" : "none",
                     transition: "all 0.3s ease",
                   }}
                 />
@@ -758,7 +758,7 @@ export const Esp32View: React.FC = () => {
                 cursor: state.online ? "pointer" : "not-allowed",
                 background: state.relay2
                   ? "linear-gradient(135deg, #ef4444, #dc2626)"
-                  : "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+                  : "linear-gradient(135deg, #10b981, #059669)",
                 color: "#ffffff",
                 display: "flex",
                 alignItems: "center",
@@ -766,7 +766,7 @@ export const Esp32View: React.FC = () => {
                 gap: "8px",
                 boxShadow: state.relay2
                   ? "0 4px 14px rgba(239, 68, 68, 0.3)"
-                  : "0 4px 14px rgba(139, 92, 246, 0.3)",
+                  : "0 4px 14px rgba(16, 185, 129, 0.3)",
                 transition: "all 0.2s ease",
               }}
             >

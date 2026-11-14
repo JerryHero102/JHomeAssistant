@@ -115,40 +115,6 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
                 {state.online ? "Online" : "Offline"}
               </span>
 
-              {/* Tag Trạng Thái Đèn (Relay 1) */}
-              <span
-                className={`esp-quick-led-tag ${state.relay1 ? "on" : "off"}`}
-                style={
-                  state.relay1
-                    ? {
-                        background: "rgba(16, 185, 129, 0.15)",
-                        color: "#10b981",
-                        borderColor: "rgba(16, 185, 129, 0.35)",
-                      }
-                    : {}
-                }
-              >
-                <Lightbulb size={12} />
-                <span>{state.relay1 ? "Đèn Bật" : "Đèn Tắt"}</span>
-              </span>
-
-              {/* Tag Trạng Thái Quạt (Relay 2) */}
-              <span
-                className={`esp-quick-led-tag ${state.relay2 ? "on" : "off"}`}
-                style={
-                  state.relay2
-                    ? {
-                        background: "rgba(139, 92, 246, 0.15)",
-                        color: "#a855f7",
-                        borderColor: "rgba(139, 92, 246, 0.35)",
-                      }
-                    : {}
-                }
-              >
-                <Power size={12} />
-                <span>{state.relay2 ? "Quạt Bật" : "Quạt Tắt"}</span>
-              </span>
-
               {typeof state.temp === "number" && state.temp > 0 ? (
                 <span
                   className="esp-quick-led-tag on"
@@ -181,71 +147,127 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
 
       {/* Quick Action Buttons Row: Đèn & Quạt */}
       <div className="esp-quick-actions-bar">
-        {/* Button 1: Đèn (Relay 1) */}
-        <button
-          className="esp-quick-btn"
-          onClick={() =>
-            sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")
-          }
-          disabled={!state.online}
-          title={state.relay1 ? "Tắt Đèn" : "Bật Đèn"}
+        {/* Cột 1: Đèn */}
+        <div
           style={{
             flex: "1 1 140px",
-            justifyContent: "center",
-            padding: "9px 16px",
-            fontSize: "0.85rem",
-            fontWeight: 700,
-            borderRadius: "8px",
-            cursor: state.online ? "pointer" : "not-allowed",
-            background: state.relay1
-              ? "linear-gradient(135deg, #10b981, #059669)"
-              : "rgba(255, 255, 255, 0.05)",
-            color: state.relay1 ? "#ffffff" : "var(--text-secondary)",
-            border: state.relay1
-              ? "1px solid transparent"
-              : "1px solid var(--border-subtle)",
-            boxShadow: state.relay1
-              ? "0 4px 14px rgba(16, 185, 129, 0.3)"
-              : "none",
-            transition: "all 0.2s ease",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "8px",
           }}
         >
-          <Power size={15} />
-          <span>{state.relay1 ? "Tắt Đèn" : "Bật Đèn"}</span>
-        </button>
+          <button
+            className="esp-quick-btn"
+            onClick={() =>
+              sendAction(state.relay1 ? "RELAY1_OFF" : "RELAY1_ON")
+            }
+            disabled={!state.online}
+            title={state.relay1 ? "Tắt Đèn" : "Bật Đèn"}
+            style={{
+              width: "100%",
+              justifyContent: "center",
+              padding: "9px 16px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              borderRadius: "8px",
+              cursor: state.online ? "pointer" : "not-allowed",
+              background: state.relay1
+                ? "linear-gradient(135deg, #10b981, #059669)"
+                : "rgba(255, 255, 255, 0.05)",
+              color: state.relay1 ? "#ffffff" : "var(--text-secondary)",
+              border: state.relay1
+                ? "1px solid transparent"
+                : "1px solid var(--border-subtle)",
+              boxShadow: state.relay1
+                ? "0 4px 14px rgba(16, 185, 129, 0.3)"
+                : "none",
+              transition: "all 0.2s ease",
+            }}
+          >
+            <Lightbulb size={15} />
+            <span>{state.relay1 ? "Tắt Đèn" : "Bật Đèn"}</span>
+          </button>
 
-        {/* Button 2: Quạt (Relay 2) */}
-        <button
-          className="esp-quick-btn"
-          onClick={() =>
-            sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")
-          }
-          disabled={!state.online}
-          title={state.relay2 ? "Tắt Quạt" : "Bật Quạt"}
+          {/* Tag Trạng Thái Đèn */}
+          <span
+            className={`esp-quick-led-tag ${state.relay1 ? "on" : "off"}`}
+            style={
+              state.relay1
+                ? {
+                    background: "rgba(16, 185, 129, 0.15)",
+                    color: "#10b981",
+                    borderColor: "rgba(16, 185, 129, 0.35)",
+                    boxShadow: "0 0 8px rgba(16, 185, 129, 0.25)",
+                  }
+                : {}
+            }
+          >
+            <Lightbulb size={12} />
+            <span>{state.relay1 ? "Đèn Bật" : "Đèn Tắt"}</span>
+          </span>
+        </div>
+
+        {/* Cột 2: Quạt */}
+        <div
           style={{
             flex: "1 1 140px",
-            justifyContent: "center",
-            padding: "9px 16px",
-            fontSize: "0.85rem",
-            fontWeight: 700,
-            borderRadius: "8px",
-            cursor: state.online ? "pointer" : "not-allowed",
-            background: state.relay2
-              ? "linear-gradient(135deg, #8b5cf6, #7c3aed)"
-              : "rgba(255, 255, 255, 0.05)",
-            color: state.relay2 ? "#ffffff" : "var(--text-secondary)",
-            border: state.relay2
-              ? "1px solid transparent"
-              : "1px solid var(--border-subtle)",
-            boxShadow: state.relay2
-              ? "0 4px 14px rgba(139, 92, 246, 0.3)"
-              : "none",
-            transition: "all 0.2s ease",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "8px",
           }}
         >
-          <Power size={15} />
-          <span>{state.relay2 ? "Tắt Quạt" : "Bật Quạt"}</span>
-        </button>
+          <button
+            className="esp-quick-btn"
+            onClick={() =>
+              sendAction(state.relay2 ? "RELAY2_OFF" : "RELAY2_ON")
+            }
+            disabled={!state.online}
+            title={state.relay2 ? "Tắt Quạt" : "Bật Quạt"}
+            style={{
+              width: "100%",
+              justifyContent: "center",
+              padding: "9px 16px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              borderRadius: "8px",
+              cursor: state.online ? "pointer" : "not-allowed",
+              background: state.relay2
+                ? "linear-gradient(135deg, #10b981, #059669)"
+                : "rgba(255, 255, 255, 0.05)",
+              color: state.relay2 ? "#ffffff" : "var(--text-secondary)",
+              border: state.relay2
+                ? "1px solid transparent"
+                : "1px solid var(--border-subtle)",
+              boxShadow: state.relay2
+                ? "0 4px 14px rgba(16, 185, 129, 0.3)"
+                : "none",
+              transition: "all 0.2s ease",
+            }}
+          >
+            <Power size={15} />
+            <span>{state.relay2 ? "Tắt Quạt" : "Bật Quạt"}</span>
+          </button>
+
+          {/* Tag Trạng Thái Quạt */}
+          <span
+            className={`esp-quick-led-tag ${state.relay2 ? "on" : "off"}`}
+            style={
+              state.relay2
+                ? {
+                    background: "rgba(16, 185, 129, 0.15)",
+                    color: "#10b981",
+                    borderColor: "rgba(16, 185, 129, 0.35)",
+                    boxShadow: "0 0 8px rgba(16, 185, 129, 0.25)",
+                  }
+                : {}
+            }
+          >
+            <Power size={12} />
+            <span>{state.relay2 ? "Quạt Bật" : "Quạt Tắt"}</span>
+          </span>
+        </div>
       </div>
     </div>
   );
