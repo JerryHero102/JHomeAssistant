@@ -34,7 +34,19 @@ import lan_bridge
 # ═══════════════════════════════════════════════════════════════════════════
 # Hardware Configuration
 # ═══════════════════════════════════════════════════════════════════════════
-ESP32_IP = "192.168.1.46"
+def get_esp_ip() -> str:
+    try:
+        ip_file = os.path.join(BASE_DIR, ".esp_ip")
+        if os.path.exists(ip_file):
+            with open(ip_file, "r", encoding="utf-8") as f:
+                ip = f.read().strip()
+                if ip:
+                    return ip
+    except Exception:
+        pass
+    return "192.168.1.43"
+
+ESP32_IP = get_esp_ip()
 ESP32_API_KEY = "jerry-hub-secure-2026"
 COMFEE_DEFAULT_IP = "192.168.1.37"
 SCHEDULES_FILE = os.path.join(BASE_DIR, "backend", "schedules.json")
@@ -317,10 +329,11 @@ async def post_control(body: ControlBody):
 @app.get("/api/esp")
 async def get_esp():
     global esp_cache
+    current_ip = get_esp_ip()
     try:
         if http_client:
             r = await http_client.get(
-                f"http://{ESP32_IP}/api/status",
+                f"http://{current_ip}/api/status",
                 params={"key": ESP32_API_KEY},
                 timeout=2.0
             )
@@ -339,26 +352,27 @@ class EspBody(BaseModel):
 @app.post("/api/esp")
 async def post_esp(body: EspBody):
     global esp_cache
+    current_ip = get_esp_ip()
     action = (body.action or "STATUS").upper()
-    endpoint = f"http://{ESP32_IP}/api/status"
+    endpoint = f"http://{current_ip}/api/status"
     params = {"key": ESP32_API_KEY}
 
     if action in ("ON", "OFF", "TOGGLE"):
-        endpoint = f"http://{ESP32_IP}/api/led"
+        endpoint = f"http://{current_ip}/api/led"
         params["action"] = action
     elif action == "BLINK":
-        endpoint = f"http://{ESP32_IP}/api/blink"
+        endpoint = f"http://{current_ip}/api/blink"
     elif action.startswith("RELAY1_") or action.startswith("RELAY2_"):
-        endpoint = f"http://{ESP32_IP}/api/relay"
+        endpoint = f"http://{current_ip}/api/relay"
         params["action"] = action
     elif action.startswith("RELAY_"):
-        endpoint = f"http://{ESP32_IP}/api/relay"
+        endpoint = f"http://{current_ip}/api/relay"
         params["action"] = action.replace("RELAY_", "")
     elif action.startswith("AUTO_"):
-        endpoint = f"http://{ESP32_IP}/api/relay"
+        endpoint = f"http://{current_ip}/api/relay"
         params["action"] = action
     elif action == "SCREEN" and body.text:
-        endpoint = f"http://{ESP32_IP}/api/screen"
+        endpoint = f"http://{current_ip}/api/screen"
         params["text"] = body.text
 
     try:
