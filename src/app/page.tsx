@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ACState } from '@/types/ac';
 import { ActiveView } from '@/types/home';
 import { INITIAL_DEVICES } from '@/lib/deviceStore';
+import { EspState } from '@/lib/espService';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopHeader } from '@/components/layout/TopHeader';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
@@ -16,7 +17,19 @@ import { SettingsView } from '@/components/views/SettingsView';
 export default function SmartHomeDashboard() {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [espOnline, setEspOnline] = useState<boolean>(true);
+  const [espState, setEspState] = useState<EspState>({
+    online: false,
+    led: false,
+    blink: false,
+    chip: 'ESP32-C3',
+    uptime: 0,
+    port: '192.168.1.43',
+    transport: 'wifi_lan',
+    relay: false,
+    relay1: false,
+    relay2: false,
+  });
+  const espOnline = !!espState.online;
 
   // Initialize immediately with the real Comfee AC (ZERO loading delay)
   const [climateDevices, setClimateDevices] = useState<ACState[]>(INITIAL_DEVICES);
@@ -74,21 +87,75 @@ export default function SmartHomeDashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  // Periodic ESP32 connectivity check
+  // Periodic ESP32 status sync (single unified source of truth)
+  const fetchEspStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/esp');
+      const json = await res.json();
+      if (json.success && json.data) {
+        setEspState(json.data);
+      } else {
+        setEspState((prev) => ({ ...prev, online: false }));
+      }
+    } catch {
+      setEspState((prev) => ({ ...prev, online: false }));
+    }
+  }, []);
+
   useEffect(() => {
-    const checkEsp = () => {
-      fetch('/api/esp')
-        .then((res) => res.json())
-        .then((data) => {
-          if (data && data.data) {
-            setEspOnline(!!data.data.online);
-          }
-        })
-        .catch(() => setEspOnline(false));
-    };
-    checkEsp();
-    const interval = setInterval(checkEsp, 8000);
+    fetchEspStatus();
+    const interval = setInterval(fetchEspStatus, 4000);
     return () => clearInterval(interval);
+  }, [fetchEspStatus]);
+
+  // Unified ESP32 Action Handler
+  const handleSendEspAction = useCallback(async (action: string) => {
+    // Optimistic UI update across whole app
+    setEspState((prev) => {
+      let nextR1 = prev.relay1 ?? false;
+      let nextR2 = prev.relay2 ?? false;
+
+      if (action === "RELAY1_ON") nextR1 = true;
+      else if (action === "RELAY1_OFF") nextR1 = false;
+      else if (action === "RELAY1_TOGGLE") nextR1 = !nextR1;
+
+      if (action === "RELAY2_ON") nextR2 = true;
+      else if (action === "RELAY2_OFF") nextR2 = false;
+      else if (action === "RELAY2_TOGGLE") nextR2 = !nextR2;
+
+      if (action === "RELAY_ON") {
+        nextR1 = true;
+        nextR2 = true;
+      } else if (action === "RELAY_OFF") {
+        nextR1 = false;
+        nextR2 = false;
+      } else if (action === "RELAY_TOGGLE") {
+        const anyOn = nextR1 || nextR2;
+        nextR1 = !anyOn;
+        nextR2 = !anyOn;
+      }
+
+      return {
+        ...prev,
+        relay1: nextR1,
+        relay2: nextR2,
+        relay: nextR1 || nextR2,
+      };
+    });
+
+    try {
+      const res = await fetch('/api/esp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (json.success && json.data) {
+        setEspState(json.data);
+      }
+    } catch (err) {
+      console.error('Lỗi gửi lệnh ESP32:', err);
+    }
   }, []);
 
   // Update AC state (sends real command to backend & real AC with smart debounce)
@@ -183,6 +250,8 @@ export default function SmartHomeDashboard() {
               onUpdateDevice={handleUpdateClimate}
               onSelectDevice={(id) => setSelectedClimateId(id)}
               onRefreshDevices={() => fetchDevices(true)}
+              espState={espState}
+              onSendEspAction={handleSendEspAction}
             />
           )}
 
@@ -198,7 +267,11 @@ export default function SmartHomeDashboard() {
           )}
 
           {activeView === 'esp32' && (
-            <Esp32View />
+            <Esp32View
+              espState={espState}
+              onSendAction={handleSendEspAction}
+              onRefresh={fetchEspStatus}
+            />
           )}
 
           {activeView === 'system' && (

@@ -17,14 +17,24 @@ import {
 import { sounds } from "@/utils/soundEffects";
 import { EspState } from "@/lib/espService";
 
-export const Esp32View: React.FC = () => {
-  const [state, setState] = useState<EspState>({
+interface Esp32ViewProps {
+  espState?: EspState;
+  onSendAction?: (action: any) => Promise<void>;
+  onRefresh?: () => Promise<void>;
+}
+
+export const Esp32View: React.FC<Esp32ViewProps> = ({
+  espState: externalState,
+  onSendAction: externalSendAction,
+  onRefresh: externalRefresh,
+}) => {
+  const [internalState, setInternalState] = useState<EspState>({
     online: false,
     led: false,
     blink: false,
     chip: "ESP32-C3",
     uptime: 0,
-    port: "192.168.1.46",
+    port: "192.168.1.43",
     transport: "wifi_lan",
     ssid: "MAI VAN KHANH",
     rssi: -61,
@@ -33,6 +43,8 @@ export const Esp32View: React.FC = () => {
     relay2: false,
     auto_fan: false,
   });
+
+  const state = externalState || internalState;
 
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -52,25 +64,35 @@ export const Esp32View: React.FC = () => {
   };
 
   const fetchStatus = useCallback(async () => {
+    if (externalRefresh) {
+      setLoading(true);
+      await externalRefresh();
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch("/api/esp");
       const json = await res.json();
       if (json.success && json.data) {
-        setState(json.data);
+        setInternalState(json.data);
       }
     } catch (err) {
       console.error("Lỗi lấy trạng thái ESP32:", err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [externalRefresh]);
 
   useEffect(() => {
+    if (externalState) {
+      setLoading(false);
+      return;
+    }
     fetchStatus();
     addLog("Khởi tạo kết nối tới hub ESP32-C3 qua Wi-Fi");
     const interval = setInterval(fetchStatus, 4000);
     return () => clearInterval(interval);
-  }, [fetchStatus]);
+  }, [fetchStatus, externalState]);
 
   const sendAction = async (
     action:
@@ -95,8 +117,19 @@ export const Esp32View: React.FC = () => {
     else if (action === "OFF" || action.endsWith("_OFF")) sounds.playPowerOff();
     else sounds.playModeChime();
 
+    if (externalSendAction) {
+      try {
+        addLog(`Gửi lệnh [${action}] tới ESP32...`);
+        await externalSendAction(action);
+        addLog(`Gửi lệnh [${action}] thành công tới ESP32`, "ok");
+      } catch {
+        addLog(`Lỗi thực thi lệnh [${action}]`, "err");
+      }
+      return;
+    }
+
     // Optimistic UI update - Phản hồi tức thì ngay khi chạm ngón tay
-    setState((prev) => {
+    setInternalState((prev) => {
       let nextR1 = prev.relay1 ?? false;
       let nextR2 = prev.relay2 ?? false;
 
@@ -160,7 +193,7 @@ export const Esp32View: React.FC = () => {
       });
       const json = await res.json();
       if (json.success && json.data) {
-        setState(json.data);
+        setInternalState(json.data);
         addLog(`Gửi lệnh [${action}] thành công tới ESP32`, "ok");
       } else {
         addLog(
@@ -383,7 +416,7 @@ export const Esp32View: React.FC = () => {
             }}
           >
             <Radio size={16} />
-            <span>{state.ip || "192.168.1.46"}</span>
+            <span>{state.ip || "192.168.1.43"}</span>
           </div>
         </div>
 

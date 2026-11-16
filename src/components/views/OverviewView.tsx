@@ -16,6 +16,7 @@ import { ACState } from "@/types/ac";
 import { ActiveView } from "@/types/home";
 import { sounds } from "@/utils/soundEffects";
 import { EspQuickWidget } from "@/components/EspQuickWidget";
+import { EspState } from "@/lib/espService";
 
 interface OverviewViewProps {
   devices: ACState[];
@@ -23,6 +24,8 @@ interface OverviewViewProps {
   onUpdateDevice: (updates: Partial<ACState>) => void;
   onSelectDevice: (id: string) => void;
   onRefreshDevices?: () => Promise<void>;
+  espState?: EspState;
+  onSendEspAction?: (action: "RELAY1_ON" | "RELAY1_OFF" | "RELAY2_ON" | "RELAY2_OFF") => Promise<void>;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -31,6 +34,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onUpdateDevice,
   onSelectDevice,
   onRefreshDevices,
+  espState,
+  onSendEspAction,
 }) => {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [refreshSuccess, setRefreshSuccess] = useState<boolean>(false);
@@ -220,7 +225,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </div>
 
       {/* Mục Điều Khiển Nhanh ESP32-C3 Smart Hub (Tinh Gọn) */}
-      <EspQuickWidget onNavigateToEsp={() => onNavigate("esp32")} />
+      <EspQuickWidget
+        onNavigateToEsp={() => onNavigate("esp32")}
+        espState={espState}
+        onSendAction={onSendEspAction}
+      />
     </div>
   );
 };

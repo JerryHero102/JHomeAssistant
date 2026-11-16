@@ -1,5 +1,6 @@
 import { execFile } from 'child_process';
 import path from 'path';
+import fs from 'fs';
 
 export interface EspState {
   online: boolean;
@@ -29,13 +30,95 @@ export interface EspState {
 const BRIDGE_SCRIPT = path.join(process.cwd(), 'scripts/esp_bridge.py');
 const PYTHON_PATH = process.env.PYTHON_PATH || '/home/maivankhanh/.platformio/penv/bin/python';
 
-const ESP_WIFI_IP = '192.168.1.46';
+const ESP_WIFI_IP = '192.168.1.43';
 const ESP_MDNS = 'http://esp32-hub.local';
 const API_SECRET_KEY = 'jerry-hub-secure-2026';
 
 class EspService {
   private queue: Promise<unknown> = Promise.resolve();
-  private cachedIp: string = ESP_WIFI_IP;
+  private cachedIp: string;
+  private isScanning: boolean = false;
+
+  constructor() {
+    this.cachedIp = this.loadCachedIp();
+  }
+
+  private loadCachedIp(): string {
+    try {
+      const filePath = path.join(process.cwd(), '.esp_ip');
+      if (fs.existsSync(filePath)) {
+        const ip = fs.readFileSync(filePath, 'utf-8').trim();
+        if (ip && /^192\.168\.\d+\.\d+$/.test(ip)) {
+          return ip;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+    return ESP_WIFI_IP;
+  }
+
+  private saveCachedIp(ip: string) {
+    try {
+      const filePath = path.join(process.cwd(), '.esp_ip');
+      fs.writeFileSync(filePath, ip.trim(), 'utf-8');
+    } catch {
+      // Ignore write errors
+    }
+  }
+
+  /**
+   * Fast auto-discovery for ESP32 across subnet when IP changes
+   */
+  async discoverEsp(): Promise<string | null> {
+    if (this.isScanning) return null;
+    this.isScanning = true;
+
+    try {
+      const baseSubnet = this.cachedIp.substring(0, this.cachedIp.lastIndexOf('.'));
+      const candidates: string[] = [];
+      const priority = [43, 46, 44, 45, 42, 41, 40, 47, 48, 49, 50, 37, 38, 39];
+      for (const p of priority) {
+        candidates.push(`${baseSubnet}.${p}`);
+      }
+      for (let i = 2; i <= 65; i++) {
+        const ip = `${baseSubnet}.${i}`;
+        if (!candidates.includes(ip)) {
+          candidates.push(ip);
+        }
+      }
+
+      const promises = candidates.map(async (ip) => {
+        try {
+          const res = await fetch(`http://${ip}/api/status`, {
+            signal: AbortSignal.timeout(600),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && (data.chip === 'ESP32-C3' || data.chip?.includes('ESP32'))) {
+              return ip;
+            }
+          }
+        } catch {
+          // Probe timeout or failed
+        }
+        return null;
+      });
+
+      const results = await Promise.all(promises);
+      const foundIp = results.find((ip): ip is string => Boolean(ip));
+      if (foundIp) {
+        this.cachedIp = foundIp;
+        this.saveCachedIp(foundIp);
+        return foundIp;
+      }
+    } catch {
+      // Ignore discovery errors
+    } finally {
+      this.isScanning = false;
+    }
+    return null;
+  }
 
   /**
    * Execute command via Wi-Fi REST API (Port 80)
@@ -79,6 +162,7 @@ class EspService {
           const json = await res.json();
           if (json.ip && json.ip !== 'disconnected') {
             this.cachedIp = json.ip;
+            this.saveCachedIp(json.ip);
           }
           return {
             online: true,
@@ -112,9 +196,15 @@ class EspService {
   }
 
   /**
-   * Execute command via USB Serial (/dev/ttyACM0)
+   * Execute command via USB Serial (/dev/ttyACM0 or /dev/ttyUSB0)
    */
   private async executeViaSerial(cmd: string): Promise<EspState | null> {
+    // Only attempt serial if port device actually exists to avoid 2500ms block
+    const serialExists = fs.existsSync('/dev/ttyACM0') || fs.existsSync('/dev/ttyUSB0');
+    if (!serialExists) {
+      return null;
+    }
+
     return new Promise((resolve) => {
       execFile(/*turbopackIgnore: true*/ PYTHON_PATH, [BRIDGE_SCRIPT, cmd], { timeout: 2500 }, (error, stdout) => {
         if (!error && stdout) {
@@ -156,25 +246,34 @@ class EspService {
   }
 
   /**
-   * Main executor with auto-switching (Serial <-> Wi-Fi)
+   * Main executor with auto-switching (Wi-Fi <-> Auto Discovery <-> Serial)
    */
   async executeCommand(cmd: string): Promise<EspState> {
     const isAction = cmd !== 'STATUS';
 
     const task = async (): Promise<EspState> => {
       // 1. Thử qua Wi-Fi trước (đáp ứng ngay lập tức trong vài mili-giây)
-      const wifiResult = await this.executeViaWifi(cmd);
+      let wifiResult = await this.executeViaWifi(cmd);
       if (wifiResult && wifiResult.online) {
         return wifiResult;
       }
 
-      // 2. Nếu Wi-Fi chưa phản hồi, thử qua cáp USB Serial
+      // 2. Nếu Wi-Fi không phản hồi (có thể đổi IP DHCP), tự động quét tìm IP mới
+      const newIp = await this.discoverEsp();
+      if (newIp) {
+        wifiResult = await this.executeViaWifi(cmd);
+        if (wifiResult && wifiResult.online) {
+          return wifiResult;
+        }
+      }
+
+      // 3. Nếu Wi-Fi không tìm thấy, kiểm tra cáp USB Serial nếu có cắm
       const serialResult = await this.executeViaSerial(cmd);
       if (serialResult && serialResult.online) {
         return serialResult;
       }
 
-      // 3. Ngoại tuyến
+      // 4. Ngoại tuyến
       return {
         online: false,
         led: false,

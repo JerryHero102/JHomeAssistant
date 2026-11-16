@@ -13,41 +13,49 @@ import { EspState } from "@/lib/espService";
 
 interface EspQuickWidgetProps {
   onNavigateToEsp: () => void;
+  espState?: EspState;
+  onSendAction?: (action: "RELAY1_ON" | "RELAY1_OFF" | "RELAY2_ON" | "RELAY2_OFF") => Promise<void>;
 }
 
 export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
   onNavigateToEsp,
+  espState: externalState,
+  onSendAction: externalSendAction,
 }) => {
-  const [state, setState] = useState<EspState>({
+  const [internalState, setInternalState] = useState<EspState>({
     online: false,
     led: false,
     blink: false,
     chip: "ESP32-C3",
     uptime: 0,
-    port: "192.168.1.46",
+    port: "192.168.1.43",
     transport: "wifi_lan",
     relay: false,
     relay1: false,
     relay2: false,
   });
 
+  const state = externalState || internalState;
+
   const fetchStatus = useCallback(async () => {
+    if (externalState) return;
     try {
       const res = await fetch("/api/esp");
       const json = await res.json();
       if (json.success && json.data) {
-        setState(json.data);
+        setInternalState(json.data);
       }
     } catch (err) {
       console.error("Lỗi lấy trạng thái ESP32:", err);
     }
-  }, []);
+  }, [externalState]);
 
   useEffect(() => {
+    if (externalState) return;
     fetchStatus();
     const interval = setInterval(fetchStatus, 4000);
     return () => clearInterval(interval);
-  }, [fetchStatus]);
+  }, [fetchStatus, externalState]);
 
   const sendAction = async (
     action: "RELAY1_ON" | "RELAY1_OFF" | "RELAY2_ON" | "RELAY2_OFF"
@@ -56,8 +64,13 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
     else if (action.endsWith("_OFF")) sounds.playPowerOff();
     else sounds.playModeChime();
 
-    // Optimistic UI update
-    setState((prev) => ({
+    if (externalSendAction) {
+      await externalSendAction(action);
+      return;
+    }
+
+    // Optimistic UI update for internal state fallback
+    setInternalState((prev) => ({
       ...prev,
       relay1:
         action === "RELAY1_ON"
@@ -81,7 +94,7 @@ export const EspQuickWidget: React.FC<EspQuickWidgetProps> = ({
       });
       const json = await res.json();
       if (json.success && json.data) {
-        setState((prev) => ({
+        setInternalState((prev) => ({
           ...prev,
           ...json.data,
         }));
