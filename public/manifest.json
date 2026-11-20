@@ -1,7 +1,7 @@
 {
-  "name": "Server Home Assistant",
-  "short_name": "Home Assistant",
-  "description": "Hệ thống quản lý và điều khiển thiết bị thông minh Server Home Assistant",
+  "name": "Hệ Sinh Thái J - Smart Home",
+  "short_name": "Hệ Sinh Thái J",
+  "description": "Hệ sinh thái thiết bị thông minh Hệ Sinh Thái J (Jerry Smart Home Ecosystem)",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

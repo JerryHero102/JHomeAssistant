@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Server Home Assistant',
-  description: 'Hệ thống quản lý và điều khiển thiết bị thông minh Server Home Assistant',
+  title: 'Hệ Sinh Thái J - Smart Home',
+  description: 'Hệ sinh thái thiết bị thông minh Hệ Sinh Thái J (Jerry Smart Home Ecosystem)',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Home Assistant',
+    title: 'Hệ Sinh Thái J',
   },
 };
 
@@ -42,8 +42,8 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="application-name" content="Home Assistant" />
-        <meta name="apple-mobile-web-app-title" content="Home Assistant" />
+        <meta name="application-name" content="Hệ Sinh Thái J" />
+        <meta name="apple-mobile-web-app-title" content="Hệ Sinh Thái J" />
         <meta name="theme-color" content="#090d16" />
         <script
           dangerouslySetInnerHTML={{

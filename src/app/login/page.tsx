@@ -9,10 +9,10 @@ import {
   ShieldCheck,
   Loader2,
   AlertCircle,
-  Home,
   CheckCircle2,
   Lock,
 } from "lucide-react";
+import { JLogo } from "@/components/brand/JLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -65,10 +65,10 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="login-brand-header">
           <div className="login-brand-icon">
-            <Home size={28} />
+            <JLogo size={38} />
           </div>
-          <h1 className="login-brand-title">Server Home Assistant</h1>
-          <p className="login-brand-sub">Hệ Thống Nhà Thông Minh</p>
+          <h1 className="login-brand-title">Hệ Sinh Thái J</h1>
+          <p className="login-brand-sub">Jerry Smart Home Ecosystem</p>
         </div>
 
         {/* Alerts */}
