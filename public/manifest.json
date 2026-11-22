@@ -1,7 +1,7 @@
 {
-  "name": "Hệ Sinh Thái J - Smart Home",
-  "short_name": "Hệ Sinh Thái J",
-  "description": "Hệ sinh thái thiết bị thông minh Hệ Sinh Thái J (Jerry Smart Home Ecosystem)",
+  "name": "Jerry's Home",
+  "short_name": "Jerry's Home",
+  "description": "Hệ thống điều khiển nhà thông minh Jerry's Home",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

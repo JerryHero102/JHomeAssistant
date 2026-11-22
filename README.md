@@ -1,4 +1,4 @@
-# 🏠 Hệ Sinh Thái J (Jerry Smart Home Ecosystem) - 100% Python Full-Stack
+# 🏠 Jerry's Home - 100% Python Full-Stack
 
 Hệ thống điều khiển nhà thông minh hiệu năng cao được xây dựng theo kiến trúc **100% Python Full-Stack thuần túy**:
 - **Full-Stack Engine:** **Python 3 + FastAPI + Jinja2 Templates + WebSockets + psutil + httpx** — Đảm nhận 100% từ giao diện người dùng (HTML5, Tailwind/Glassmorphism CSS, hiệu ứng âm thanh Web Audio, PWA) cho đến xử lý phần cứng và API thời gian thực.

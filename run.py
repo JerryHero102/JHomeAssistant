@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Hệ Sinh Thái J (Jerry Smart Home Ecosystem) - 100% Python Full-Stack Launcher
+Jerry's Home - 100% Python Full-Stack Launcher
 Starts:
 1. Unified Python FastAPI Full-Stack Server (Port 3000)
    - Serves High-Performance UI directly with Jinja2 & Tailwind/Glassmorphism CSS
@@ -22,7 +22,7 @@ if not os.path.exists(VENV_PYTHON):
 processes = []
 
 def cleanup(sig=None, frame=None):
-    print("\n[HỆ SINH THÁI J] Đang dừng máy chủ...")
+    print("\n[JERRY'S HOME] Đang dừng máy chủ...")
     for p in processes:
         try:
             p.terminate()
@@ -32,7 +32,7 @@ def cleanup(sig=None, frame=None):
                 p.kill()
             except Exception:
                 pass
-    print("[HỆ SINH THÁI J] Đã tắt toàn bộ hệ thống an toàn!")
+    print("[JERRY'S HOME] Đã tắt toàn bộ hệ thống an toàn!")
     sys.exit(0)
 
 signal.signal(signal.SIGINT, cleanup)
@@ -40,7 +40,7 @@ signal.signal(signal.SIGTERM, cleanup)
 
 def main():
     print("=" * 64)
-    print("  🏠 HỆ SINH THÁI J - JERRY SMART HOME (100% PYTHON FULL-STACK)")
+    print("  🏠 JERRY'S HOME (100% PYTHON FULL-STACK HUB)")
     print("=" * 64)
     print("  🚀 Đang khởi động máy chủ FastAPI Hub trên cổng 3000...")
     

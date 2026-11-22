@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Hệ Sinh Thái J (Jerry Smart Home Ecosystem) - 100% Python Full-Stack Hub
+Jerry's Home - 100% Python Full-Stack Hub
 Architecture:
 - Backend: FastAPI + AsyncIO + psutil + httpx + WebSockets
 - Frontend: Jinja2 Templates + Vanilla Reactive JS + Tailwind/Glassmorphism CSS
@@ -94,7 +94,7 @@ async def lifespan(app: FastAPI):
     http_client = httpx.AsyncClient(timeout=3.0)
     sync_task = asyncio.create_task(background_sync_loop())
     ws_task = asyncio.create_task(websocket_broadcast_loop())
-    print(f"\n[HỆ SINH THÁI J] 100% Python Hub đã khởi động tại http://localhost:{PORT}")
+    print(f"\n[JERRY'S HOME] 100% Python Hub đã khởi động tại http://localhost:{PORT}")
     yield
     sync_task.cancel()
     ws_task.cancel()
@@ -105,7 +105,7 @@ async def lifespan(app: FastAPI):
 # ═══════════════════════════════════════════════════════════════════════════
 # FastAPI App Setup
 # ═══════════════════════════════════════════════════════════════════════════
-app = FastAPI(title="Hệ Sinh Thái J Core API", version="2.5.0", lifespan=lifespan)
+app = FastAPI(title="Jerry's Home Core API", version="2.5.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
