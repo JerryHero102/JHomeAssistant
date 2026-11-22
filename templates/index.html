@@ -464,25 +464,7 @@
       transition: width 0.4s ease;
     }
 
-    .log-terminal {
-      background: #030712;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 14px;
-      padding: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: #94a3b8;
-      height: 180px;
-      overflow-y: auto;
-    }
-    .log-line {
-      margin-bottom: 0.35rem;
-      display: flex;
-      gap: 0.5rem;
-    }
-    .log-time { color: #64748b; }
-    .log-ok { color: #34d399; }
-    .log-info { color: #38bdf8; }
+
 
     @media (max-width: 860px) {
       .app-layout { padding: 0.75rem; }
@@ -709,68 +691,96 @@
       <!-- VIEW 2: ESP32 SMART HUB (CHI TIẾT) -->
       <!-- ═══════════════════════════════════════════════════════════════════════ -->
       <section id="view-esp32" class="view-section">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
-          <!-- Telemetry & Specs -->
-          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-glass); border-radius: 18px; padding: 1.5rem;">
-            <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0 0 1rem; display: flex; align-items: center; gap: 0.5rem;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
-              <span>Thông Số Kỹ Thuật ESP32-C3</span>
-            </h3>
-
-            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.88rem;">
-                <span style="color: #94a3b8;">Vi Xử Lý (MCU)</span>
-                <span style="font-weight: 600; color: #f8fafc;">ESP32-C3 32-bit RISC-V</span>
+        <!-- Direct Control Devices Grid -->
+        <div class="device-grid">
+          <!-- Card 1: Đèn Chiếu Sáng (Relay 1) -->
+          <div id="card-esp-relay1" class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box lamp">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>
               </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.88rem;">
-                <span style="color: #94a3b8;">Địa Chỉ IP Wi-Fi</span>
-                <span id="esp-detail-ip" style="font-family: var(--font-mono); color: #38bdf8; font-weight: 600;">192.168.1.43</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.88rem;">
-                <span style="color: #94a3b8;">Mạng Wi-Fi (SSID)</span>
-                <span id="esp-detail-ssid" style="color: #f8fafc;">MAI VAN KHANH</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.88rem;">
-                <span style="color: #94a3b8;">Tín Hiệu (RSSI)</span>
-                <span id="esp-detail-rssi" style="font-family: var(--font-mono); color: #10b981;">-60 dBm</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.88rem;">
-                <span style="color: #94a3b8;">Thời Gian Chạy</span>
-                <span id="esp-detail-uptime" style="font-family: var(--font-mono); color: #f8fafc;">--</span>
-              </div>
+              <span id="esp-relay1-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
             </div>
+            <h3 class="device-name">Đèn Chiếu Sáng</h3>
+            <button id="esp-btn-relay1" onclick="toggleRelay1()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+              <span id="esp-text-relay1">BẬT ĐÈN</span>
+            </button>
           </div>
 
-          <!-- Extended Controls -->
-          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-glass); border-radius: 18px; padding: 1.5rem;">
-            <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0 0 1rem; display: flex; align-items: center; gap: 0.5rem;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-              <span>Lệnh Điều Khiển Trực Tiếp</span>
-            </h3>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
-              <button onclick="sendEspCommand('RELAY1_ON')" class="btn-toggle-switch" style="margin-top: 0;">Bật Đèn (R1)</button>
-              <button onclick="sendEspCommand('RELAY1_OFF')" class="btn-toggle-switch" style="margin-top: 0;">Tắt Đèn (R1)</button>
-              <button onclick="sendEspCommand('RELAY2_ON')" class="btn-toggle-switch" style="margin-top: 0;">Bật Quạt (R2)</button>
-              <button onclick="sendEspCommand('RELAY2_OFF')" class="btn-toggle-switch" style="margin-top: 0;">Tắt Quạt (R2)</button>
-              <button onclick="sendEspCommand('BLINK')" class="btn-toggle-switch" style="margin-top: 0; grid-column: span 2; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
-                ✨ Test LED Onboard (GPIO 8 Chớp Nháy)
-              </button>
+          <!-- Card 2: Quạt Phòng (Relay 2) -->
+          <div id="card-esp-relay2" class="device-card">
+            <div class="device-card-header">
+              <div id="esp-fan-icon-box" class="device-icon-box fan">
+                <svg id="esp-fan-svg" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"></path><circle cx="12" cy="12" r="2"></circle></svg>
+              </div>
+              <span id="esp-relay2-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
             </div>
+            <h3 class="device-name">Quạt Phòng</h3>
+            <button id="esp-btn-relay2" onclick="toggleRelay2()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+              <span id="esp-text-relay2">BẬT QUẠT</span>
+            </button>
+          </div>
+
+          <!-- Card 3: Quạt Tự Động (Auto Fan) -->
+          <div id="card-esp-autofan" class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box auto">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+              </div>
+              <span id="esp-autofan-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">THỦ CÔNG</span>
+            </div>
+            <h3 class="device-name">Quạt Tự Động (Auto Fan)</h3>
+            <button id="esp-btn-autofan" onclick="toggleAutoFan()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span id="esp-text-autofan">BẬT TỰ ĐỘNG</span>
+            </button>
+          </div>
+
+          <!-- Card 4: LED Onboard Test -->
+          <div class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box" style="color: #38bdf8;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">GPIO 8</span>
+            </div>
+            <h3 class="device-name">LED Onboard</h3>
+            <button onclick="sendEspCommand('BLINK')" class="btn-toggle-switch" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);">
+              ✨ Nhấp Nháy (BLINK)
+            </button>
           </div>
         </div>
 
-        <!-- Terminal Log -->
+        <!-- Telemetry & Specs (Chuyển xuống cuối mục) -->
         <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-glass); border-radius: 18px; padding: 1.5rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-            <h3 style="font-size: 1.05rem; font-weight: 600; color: #f8fafc; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
-              <span>Nhật Ký Tương Tác Phần Cứng (ESP32 Terminal)</span>
-            </h3>
-            <button onclick="clearLogs()" style="font-size: 0.75rem; color: #64748b; cursor: pointer; background: none; border: none;">Xóa Log</button>
-          </div>
-          <div id="log-terminal" class="log-terminal">
-            <div class="log-line"><span class="log-time">[Init]</span> <span class="log-info">Khởi tạo giao diện điều khiển ESP32 Hub...</span></div>
+          <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0 0 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            <span>Thông Số Kỹ Thuật ESP32-C3</span>
+          </h3>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div class="info-stat-box">
+              <span class="info-stat-label">Vi Xử Lý (MCU)</span>
+              <span class="info-stat-value">ESP32-C3 32-bit RISC-V</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Địa Chỉ IP Wi-Fi</span>
+              <span class="info-stat-value" id="esp-detail-ip" style="color: #38bdf8; font-family: var(--font-mono);">192.168.1.43</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Mạng Wi-Fi (SSID)</span>
+              <span class="info-stat-value" id="esp-detail-ssid">MAI VAN KHANH</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Tín Hiệu (RSSI)</span>
+              <span class="info-stat-value" id="esp-detail-rssi" style="color: #10b981; font-family: var(--font-mono);">-60 dBm</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Thời Gian Hoạt Động</span>
+              <span class="info-stat-value" id="esp-detail-uptime" style="font-family: var(--font-mono);">--</span>
+            </div>
           </div>
         </div>
       </section>
@@ -996,21 +1006,8 @@
       playBeep(480, 'sine', 0.03);
     }
 
-    function addLog(text, type = 'ok') {
-      const logBox = document.getElementById('log-terminal');
-      if (!logBox) return;
-      const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-      const line = document.createElement('div');
-      line.className = 'log-line';
-      line.innerHTML = `<span class="log-time">[${now}]</span> <span class="log-${type}">${text}</span>`;
-      logBox.appendChild(line);
-      logBox.scrollTop = logBox.scrollHeight;
-    }
-
-    function clearLogs() {
-      const logBox = document.getElementById('log-terminal');
-      if (logBox) logBox.innerHTML = '';
-    }
+    function addLog() {}
+    function clearLogs() {}
 
     function updateEspUI(data) {
       currentEspState = Object.assign(currentEspState, data);
@@ -1026,61 +1023,88 @@
         text.textContent = 'ESP32: Offline';
       }
 
-      // Relay 1 (Đèn)
+      // Relay 1 (Đèn) - Update both Chung and ESP32 views
       const cardR1 = document.getElementById('card-relay1');
       const badgeR1 = document.getElementById('relay1-badge');
       const textR1 = document.getElementById('text-relay1');
+      const espCardR1 = document.getElementById('card-esp-relay1');
+      const espBadgeR1 = document.getElementById('esp-relay1-badge');
+      const espTextR1 = document.getElementById('esp-text-relay1');
+
       if (currentEspState.relay1) {
-        cardR1.classList.add('active-device');
-        badgeR1.textContent = 'ĐANG BẬT';
-        badgeR1.style.background = 'rgba(251, 191, 36, 0.2)';
-        badgeR1.style.color = '#fbbf24';
-        textR1.textContent = 'TẮT ĐÈN';
+        if (cardR1) cardR1.classList.add('active-device');
+        if (badgeR1) { badgeR1.textContent = 'ĐANG BẬT'; badgeR1.style.background = 'rgba(251, 191, 36, 0.2)'; badgeR1.style.color = '#fbbf24'; }
+        if (textR1) textR1.textContent = 'TẮT ĐÈN';
+
+        if (espCardR1) espCardR1.classList.add('active-device');
+        if (espBadgeR1) { espBadgeR1.textContent = 'ĐANG BẬT'; espBadgeR1.style.background = 'rgba(251, 191, 36, 0.2)'; espBadgeR1.style.color = '#fbbf24'; }
+        if (espTextR1) espTextR1.textContent = 'TẮT ĐÈN';
       } else {
-        cardR1.classList.remove('active-device');
-        badgeR1.textContent = 'ĐÃ TẮT';
-        badgeR1.style.background = 'rgba(255,255,255,0.08)';
-        badgeR1.style.color = '#94a3b8';
-        textR1.textContent = 'BẬT ĐÈN';
+        if (cardR1) cardR1.classList.remove('active-device');
+        if (badgeR1) { badgeR1.textContent = 'ĐÃ TẮT'; badgeR1.style.background = 'rgba(255,255,255,0.08)'; badgeR1.style.color = '#94a3b8'; }
+        if (textR1) textR1.textContent = 'BẬT ĐÈN';
+
+        if (espCardR1) espCardR1.classList.remove('active-device');
+        if (espBadgeR1) { espBadgeR1.textContent = 'ĐÃ TẮT'; espBadgeR1.style.background = 'rgba(255,255,255,0.08)'; espBadgeR1.style.color = '#94a3b8'; }
+        if (espTextR1) espTextR1.textContent = 'BẬT ĐÈN';
       }
 
-      // Relay 2 (Quạt)
+      // Relay 2 (Quạt) - Update both Chung and ESP32 views
       const cardR2 = document.getElementById('card-relay2');
       const badgeR2 = document.getElementById('relay2-badge');
       const textR2 = document.getElementById('text-relay2');
       const fanSvg = document.getElementById('fan-svg');
+      const espCardR2 = document.getElementById('card-esp-relay2');
+      const espBadgeR2 = document.getElementById('esp-relay2-badge');
+      const espTextR2 = document.getElementById('esp-text-relay2');
+      const espFanSvg = document.getElementById('esp-fan-svg');
+
       if (currentEspState.relay2) {
-        cardR2.classList.add('active-device');
-        badgeR2.textContent = 'ĐANG CHẠY';
-        badgeR2.style.background = 'rgba(56, 189, 248, 0.2)';
-        badgeR2.style.color = '#38bdf8';
-        textR2.textContent = 'TẮT QUẠT';
+        if (cardR2) cardR2.classList.add('active-device');
+        if (badgeR2) { badgeR2.textContent = 'ĐANG CHẠY'; badgeR2.style.background = 'rgba(56, 189, 248, 0.2)'; badgeR2.style.color = '#38bdf8'; }
+        if (textR2) textR2.textContent = 'TẮT QUẠT';
         if (fanSvg) fanSvg.classList.add('spin-fan');
+
+        if (espCardR2) espCardR2.classList.add('active-device');
+        if (espBadgeR2) { espBadgeR2.textContent = 'ĐANG CHẠY'; espBadgeR2.style.background = 'rgba(56, 189, 248, 0.2)'; espBadgeR2.style.color = '#38bdf8'; }
+        if (espTextR2) espTextR2.textContent = 'TẮT QUẠT';
+        if (espFanSvg) espFanSvg.classList.add('spin-fan');
       } else {
-        cardR2.classList.remove('active-device');
-        badgeR2.textContent = 'ĐÃ DỪNG';
-        badgeR2.style.background = 'rgba(255,255,255,0.08)';
-        badgeR2.style.color = '#94a3b8';
-        textR2.textContent = 'BẬT QUẠT';
+        if (cardR2) cardR2.classList.remove('active-device');
+        if (badgeR2) { badgeR2.textContent = 'ĐÃ DỪNG'; badgeR2.style.background = 'rgba(255,255,255,0.08)'; badgeR2.style.color = '#94a3b8'; }
+        if (textR2) textR2.textContent = 'BẬT QUẠT';
         if (fanSvg) fanSvg.classList.remove('spin-fan');
+
+        if (espCardR2) espCardR2.classList.remove('active-device');
+        if (espBadgeR2) { espBadgeR2.textContent = 'ĐÃ DỪNG'; espBadgeR2.style.background = 'rgba(255,255,255,0.08)'; badgeR2.style.color = '#94a3b8'; }
+        if (espTextR2) espTextR2.textContent = 'BẬT QUẠT';
+        if (espFanSvg) espFanSvg.classList.remove('spin-fan');
       }
 
-      // Auto Fan
+      // Auto Fan - Update both Chung and ESP32 views
       const cardAuto = document.getElementById('card-autofan');
       const badgeAuto = document.getElementById('autofan-badge');
       const textAuto = document.getElementById('text-autofan');
+      const espCardAuto = document.getElementById('card-esp-autofan');
+      const espBadgeAuto = document.getElementById('esp-autofan-badge');
+      const espTextAuto = document.getElementById('esp-text-autofan');
+
       if (currentEspState.auto_fan) {
-        cardAuto.classList.add('active-device');
-        badgeAuto.textContent = 'TỰ ĐỘNG BẬT';
-        badgeAuto.style.background = 'rgba(16, 185, 129, 0.2)';
-        badgeAuto.style.color = '#10b981';
-        textAuto.textContent = 'TẮT TỰ ĐỘNG';
+        if (cardAuto) cardAuto.classList.add('active-device');
+        if (badgeAuto) { badgeAuto.textContent = 'TỰ ĐỘNG BẬT'; badgeAuto.style.background = 'rgba(16, 185, 129, 0.2)'; badgeAuto.style.color = '#10b981'; }
+        if (textAuto) textAuto.textContent = 'TẮT TỰ ĐỘNG';
+
+        if (espCardAuto) espCardAuto.classList.add('active-device');
+        if (espBadgeAuto) { espBadgeAuto.textContent = 'TỰ ĐỘNG BẬT'; espBadgeAuto.style.background = 'rgba(16, 185, 129, 0.2)'; espBadgeAuto.style.color = '#10b981'; }
+        if (espTextAuto) espTextAuto.textContent = 'TẮT TỰ ĐỘNG';
       } else {
-        cardAuto.classList.remove('active-device');
-        badgeAuto.textContent = 'THỦ CÔNG';
-        badgeAuto.style.background = 'rgba(255,255,255,0.08)';
-        badgeAuto.style.color = '#94a3b8';
-        textAuto.textContent = 'BẬT TỰ ĐỘNG';
+        if (cardAuto) cardAuto.classList.remove('active-device');
+        if (badgeAuto) { badgeAuto.textContent = 'THỦ CÔNG'; badgeAuto.style.background = 'rgba(255,255,255,0.08)'; badgeAuto.style.color = '#94a3b8'; }
+        if (textAuto) textAuto.textContent = 'BẬT TỰ ĐỘNG';
+
+        if (espCardAuto) espCardAuto.classList.remove('active-device');
+        if (espBadgeAuto) { espBadgeAuto.textContent = 'THỦ CÔNG'; espBadgeAuto.style.background = 'rgba(255,255,255,0.08)'; espBadgeAuto.style.color = '#94a3b8'; }
+        if (espTextAuto) espTextAuto.textContent = 'BẬT TỰ ĐỘNG';
       }
 
       // DHT11 Sensor
