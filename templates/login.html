@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đăng Nhập | Hệ Sinh Thái J</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.5rem;
+      background-color: var(--bg-primary);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+    }
+    .login-container {
+      width: 100%;
+      max-width: 420px;
+    }
+    .login-box {
+      background: rgba(20, 28, 46, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(14, 165, 233, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #10b981, #0284c7);
+    }
+    .brand-section {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .brand-logo-wrap {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 1.25rem;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.3);
+    }
+    .brand-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+      background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      background: rgba(14, 20, 34, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 0.85rem 2.75rem 0.85rem 1rem;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .input-wrap input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+    .toggle-pass-btn {
+      position: absolute;
+      right: 0.75rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+    .toggle-pass-btn:hover {
+      color: #38bdf8;
+    }
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0.9rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
+      transition: all 0.2s ease;
+      margin-top: 1.5rem;
+    }
+    .btn-submit:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+    }
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .alert-box {
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+    .alert-success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+    .footer-note {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="brand-section">
+        <div class="brand-logo-wrap">
+          <!-- SVG JLogo -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="42" height="42">
+            <defs>
+              <linearGradient id="jMainGrad" x1="75%" y1="0%" x2="20%" y2="100%">
+                <stop offset="0%" stop-color="#7dd3fc" />
+                <stop offset="25%" stop-color="#38bdf8" />
+                <stop offset="60%" stop-color="#0284c7" />
+                <stop offset="85%" stop-color="#059669" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+              <radialGradient id="jCoreGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="25%" stop-color="#7dd3fc" stop-opacity="0.9" />
+                <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="jGreenGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="25%" stop-color="#6ee7b7" stop-opacity="0.9" />
+                <stop offset="55%" stop-color="#10b981" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <!-- Orbit lines -->
+            <path d="M 125 240 C 135 150 210 100 315 108" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6" opacity="0.6"/>
+            <!-- 'J' Body -->
+            <path d="M 335 145 L 335 315 C 335 385 280 425 215 425 C 145 425 105 380 105 330 C 105 305 125 285 150 285 C 175 285 195 305 195 328 C 195 348 208 365 230 365 C 255 365 275 345 275 315 L 275 145 Z" fill="url(#jMainGrad)"/>
+            <!-- Core Node Top -->
+            <circle cx="335" cy="115" r="40" fill="url(#jCoreGlow)" opacity="0.7"/>
+            <circle cx="335" cy="115" r="22" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5"/>
+            <circle cx="335" cy="115" r="10" fill="#38bdf8"/>
+            <!-- Sensor Node Left -->
+            <circle cx="125" cy="240" r="26" fill="url(#jGreenGlow)" opacity="0.6"/>
+            <circle cx="125" cy="240" r="13" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/>
+            <circle cx="125" cy="240" r="6" fill="#10b981"/>
+          </svg>
+        </div>
+        <h1 class="brand-title">Hệ Sinh Thái J</h1>
+        <p class="brand-sub">Jerry Smart Home Ecosystem</p>
+      </div>
+
+      <div id="errorAlert" class="alert-box alert-error"></div>
+      <div id="successAlert" class="alert-box alert-success"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="password">Khóa Quản Trị (Master Key)</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" placeholder="Nhập khóa quản trị bảo mật..." required autofocus autocomplete="current-password" />
+            <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility()" title="Ẩn/Hiện mật khẩu">
+              <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit">
+          <span>Mở Khóa Hệ Thống</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+
+      <div class="footer-note">
+        100% Python Full-Stack Hub • Bảo mật mã hóa phần cứng
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePasswordVisibility() {
+      const input = document.getElementById('password');
+      const eyeIcon = document.getElementById('eyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+      } else {
+        input.type = 'password';
+        eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const password = document.getElementById('password').value.trim();
+      const submitBtn = document.getElementById('submitBtn');
+      const errBox = document.getElementById('errorAlert');
+      const succBox = document.getElementById('successAlert');
+
+      errBox.style.display = 'none';
+      succBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Đang xác thực...</span>';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          succBox.textContent = 'Mở khóa thành công! Đang chuyển hướng...';
+          succBox.style.display = 'flex';
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 400);
+        } else {
+          errBox.textContent = data.message || 'Khóa Quản Trị không chính xác!';
+          errBox.style.display = 'flex';
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<span>Mở Khóa Hệ Thống</span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+        }
+      } catch (err) {
+        errBox.textContent = 'Không kết nối được tới máy chủ!';
+        errBox.style.display = 'flex';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Thử lại</span>';
+      }
+    }
+  </script>
+</body>
+</html>

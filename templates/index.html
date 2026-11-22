@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hệ Sinh Thái J - Jerry Smart Home</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+  <style>
+    /* Custom enhancements on top of globals.css */
+    :root {
+      --j-cyan: #38bdf8;
+      --j-green: #10b981;
+      --j-blue: #0284c7;
+      --j-dark: #090d16;
+    }
+    
+    .view-section {
+      display: none;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .view-section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Fan spinning animation */
+    @keyframes spinFan {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-fan {
+      animation: spinFan 1.2s linear infinite;
+    }
+
+    /* Pulse dot */
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .pulse-dot.online {
+      background-color: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .pulse-dot.offline {
+      background-color: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    /* Overview Hero Card */
+    .hero-j-card {
+      background: linear-gradient(135deg, rgba(20, 28, 46, 0.95), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-j-card::after {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.15), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Device Card Grid */
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .device-card {
+      background: rgba(20, 28, 46, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 1.25rem;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .device-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+    }
+    .device-card.active-device {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: linear-gradient(145deg, rgba(20, 28, 46, 0.85), rgba(14, 165, 233, 0.08));
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.15);
+    }
+
+    .device-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .device-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      transition: all 0.25s;
+    }
+    .device-card.active-device .device-icon-box.lamp {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.15);
+      border-color: rgba(251, 191, 36, 0.4);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.3);
+    }
+    .device-card.active-device .device-icon-box.fan {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+    }
+    .device-card.active-device .device-icon-box.auto {
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+    }
+
+    .device-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 0.25rem;
+    }
+    .device-meta {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    /* Switch button */
+    .btn-toggle-switch {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(14, 20, 34, 0.6);
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-toggle-switch:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+    .device-card.active-device .btn-toggle-switch {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    /* Telemetry sensor cards */
+    .dht-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dht-val {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: -0.03em;
+    }
+
+    /* Progress bar */
+    .metric-bar-bg {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      transition: width 0.4s ease;
+    }
+
+    /* Activity log */
+    .log-terminal {
+      background: #030712;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #94a3b8;
+      height: 180px;
+      overflow-y: auto;
+    }
+    .log-line {
+      margin-bottom: 0.35rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    .log-time {
+      color: #64748b;
+    }
+    .log-ok {
+      color: #34d399;
+    }
+    .log-info {
+      color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+  <div class="whole-home-wrapper">
+    <!-- Desktop Sidebar -->
+    <aside class="app-sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon-box">
+          <!-- JLogo SVG Inline -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="26" height="26">
+            <defs>
+              <linearGradient id="sbJGrad" x1="75%" y1="0%" x2="20%" y2="100%">
+                <stop offset="0%" stop-color="#7dd3fc" />
+                <stop offset="30%" stop-color="#38bdf8" />
+                <stop offset="70%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <path d="M 335 145 L 335 315 C 335 385 280 425 215 425 C 145 425 105 380 105 330 C 105 305 125 285 150 285 C 175 285 195 305 195 328 C 195 348 208 365 230 365 C 255 365 275 345 275 315 L 275 145 Z" fill="url(#sbJGrad)"/>
+            <circle cx="335" cy="115" r="20" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+            <circle cx="335" cy="115" r="9" fill="#38bdf8"/>
+            <circle cx="125" cy="240" r="14" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+            <circle cx="125" cy="240" r="6" fill="#10b981"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <div style="font-weight: 700; font-size: 1.05rem; color: #f8fafc; letter-spacing: -0.01em;">Hệ Sinh Thái J</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">Jerry Smart Home Hub</div>
+        </div>
+      </div>
+
+      <!-- Navigation links -->
+      <nav class="sidebar-nav" style="padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; flex: 1;">
+        <button class="nav-item active" onclick="switchView('overview')" id="nav-overview">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Tổng Quan</span>
+        </button>
+
+        <button class="nav-item" onclick="switchView('esp32')" id="nav-esp32">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+          <span>ESP32 Smart Hub</span>
+        </button>
+
+        <button class="nav-item" onclick="switchView('system')" id="nav-system">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <span>Theo Dõi Server</span>
+        </button>
+
+        <button class="nav-item" onclick="switchView('settings')" id="nav-settings">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Cài Đặt</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar footer -->
+      <div style="padding: 1rem; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: #1e293b; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #38bdf8; font-size: 0.85rem;">J</div>
+          <div>
+            <div style="font-size: 0.825rem; font-weight: 600; color: #f8fafc;">Jerry Khanh</div>
+            <div style="font-size: 0.7rem; color: #10b981;">Master Admin</div>
+          </div>
+        </div>
+        <button onclick="handleLogout()" title="Đăng xuất" style="color: #64748b; padding: 0.4rem; border-radius: 8px; transition: color 0.2s;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main style="flex: 1; min-width: 0; padding: 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%; padding-bottom: 5rem;">
+      <!-- Top status header -->
+      <header style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h1 id="page-title" style="font-size: 1.5rem; font-weight: 700; color: #f8fafc; letter-spacing: -0.02em;">Tổng Quan Hệ Sinh Thái J</h1>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Điều khiển trung tâm thiết bị thông minh & giám sát máy chủ</p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div id="esp-pill" class="info-stat-box" style="padding: 0.4rem 0.85rem; border-radius: 999px; display: flex; align-items: center; font-size: 0.8rem; background: rgba(15, 23, 42, 0.8);">
+            <span id="esp-status-dot" class="pulse-dot offline"></span>
+            <span id="esp-status-text">ESP32: Đang kết nối...</span>
+          </div>
+
+          <div id="live-clock" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-secondary); background: rgba(15, 23, 42, 0.8); padding: 0.4rem 0.85rem; border-radius: 999px; border: 1px solid var(--border-subtle);">
+            --:--:--
+          </div>
+        </div>
+      </header>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 1: TỔNG QUAN (OVERVIEW) -->
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <section id="view-overview" class="view-section active">
+        <!-- Hero Card -->
+        <div class="hero-j-card">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <div style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; font-weight: 600; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(56, 189, 248, 0.12); padding: 0.25rem 0.6rem; border-radius: 999px; margin-bottom: 0.5rem;">
+                <span class="pulse-dot online"></span>
+                <span>HỆ THỐNG LIVE • 100% PYTHON FULL-STACK</span>
+              </div>
+              <h2 style="font-size: 1.35rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem;">Hệ Thống Thiết Bị Đang Vận Hành Ổn Định</h2>
+              <p style="font-size: 0.85rem; color: #94a3b8;">ESP32-C3 Smart Hub tại địa chỉ <span id="hero-esp-ip" style="color: #38bdf8; font-family: var(--font-mono); font-weight: 600;">192.168.1.43</span></p>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+              <button onclick="sendEspCommand('RELAY1_TOGGLE')" class="btn-toggle-switch" style="width: auto; margin-top: 0; padding: 0.5rem 1rem; border-radius: 10px;">
+                💡 Đảo Đèn
+              </button>
+              <button onclick="sendEspCommand('RELAY2_TOGGLE')" class="btn-toggle-switch" style="width: auto; margin-top: 0; padding: 0.5rem 1rem; border-radius: 10px;">
+                🌀 Đảo Quạt
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Devices Grid -->
+        <div class="device-grid">
+          <!-- Card 1: Đèn Chiếu Sáng (Relay 1) -->
+          <div id="card-relay1" class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box lamp">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>
+              </div>
+              <span id="relay1-badge" class="badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 6px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
+            </div>
+            <div class="device-name">Đèn Chiếu Sáng</div>
+            <div class="device-meta">Relay 1 • Chân GPIO 10</div>
+            <button id="btn-relay1" onclick="toggleRelay1()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+              <span id="text-relay1">BẬT ĐÈN</span>
+            </button>
+          </div>
+
+          <!-- Card 2: Quạt Phòng (Relay 2) -->
+          <div id="card-relay2" class="device-card">
+            <div class="device-card-header">
+              <div id="fan-icon-box" class="device-icon-box fan">
+                <svg id="fan-svg" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"></path><circle cx="12" cy="12" r="2"></circle></svg>
+              </div>
+              <span id="relay2-badge" class="badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 6px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
+            </div>
+            <div class="device-name">Quạt Phòng</div>
+            <div class="device-meta">Relay 2 • Chân GPIO 9</div>
+            <button id="btn-relay2" onclick="toggleRelay2()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+              <span id="text-relay2">BẬT QUẠT</span>
+            </button>
+          </div>
+
+          <!-- Card 3: Chế Độ Tự Động Quạt (Auto Fan) -->
+          <div id="card-autofan" class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box auto">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+              </div>
+              <span id="autofan-badge" class="badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 6px; background: rgba(255,255,255,0.08); color: #94a3b8;">THỦ CÔNG</span>
+            </div>
+            <div class="device-name">Quạt Tự Động (Auto Fan)</div>
+            <div class="device-meta">Bật ≥ 30°C • Tắt ≤ 29°C</div>
+            <button id="btn-autofan" onclick="toggleAutoFan()" class="btn-toggle-switch">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span id="text-autofan">BẬT TỰ ĐỘNG</span>
+            </button>
+          </div>
+
+          <!-- Card 4: Cảm Biến Môi Trường (DHT11) -->
+          <div class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box" style="color: #10b981;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 0.2rem 0.5rem; border-radius: 6px;">DHT11 LIVE</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem;">
+              <div class="dht-box">
+                <div>
+                  <div style="font-size: 0.75rem; color: #94a3b8;">Nhiệt độ</div>
+                  <div id="dht-temp" class="dht-val" style="color: #38bdf8;">--°C</div>
+                </div>
+              </div>
+              <div class="dht-box">
+                <div>
+                  <div style="font-size: 0.75rem; color: #94a3b8;">Độ ẩm</div>
+                  <div id="dht-hum" class="dht-val" style="color: #34d399;">--%</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 0.75rem; font-size: 0.75rem; color: var(--text-muted); text-align: right;" id="dht-time">
+              Cập nhật trực tiếp
+            </div>
+          </div>
+        </div>
+
+        <!-- Host System Quick Bar -->
+        <div style="background: rgba(20, 28, 46, 0.6); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 1.25rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.95rem; color: #f8fafc;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+              <span>Tình Trạng Máy Chủ Hệ Sinh Thái J</span>
+            </div>
+            <span id="quick-server-uptime" style="font-size: 0.8rem; color: #38bdf8; font-family: var(--font-mono);">Uptime: --</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8;">
+                <span>Tải CPU Host</span>
+                <span id="quick-cpu-val" style="font-weight: 600; color: #f8fafc;">--%</span>
+              </div>
+              <div class="metric-bar-bg"><div id="quick-cpu-bar" class="metric-bar-fill" style="width: 0%;"></div></div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8;">
+                <span>Bộ nhớ RAM</span>
+                <span id="quick-ram-val" style="font-weight: 600; color: #f8fafc;">--%</span>
+              </div>
+              <div class="metric-bar-bg"><div id="quick-ram-bar" class="metric-bar-fill" style="width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8);"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 2: ESP32 SMART HUB (CHI TIẾT) -->
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <section id="view-esp32" class="view-section">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+          <!-- Telemetry & Specs -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+              <span>Thông Số Kỹ Thuật ESP32-C3</span>
+            </h3>
+
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.85rem;">
+                <span style="color: #94a3b8;">Vi Xử Lý (MCU)</span>
+                <span style="font-weight: 600; color: #f8fafc;">ESP32-C3 32-bit RISC-V</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.85rem;">
+                <span style="color: #94a3b8;">Địa Chỉ IP Wi-Fi</span>
+                <span id="esp-detail-ip" style="font-family: var(--font-mono); color: #38bdf8; font-weight: 600;">192.168.1.43</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.85rem;">
+                <span style="color: #94a3b8;">Mạng Wi-Fi (SSID)</span>
+                <span id="esp-detail-ssid" style="color: #f8fafc;">MAI VAN KHANH</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; font-size: 0.85rem;">
+                <span style="color: #94a3b8;">Tín Hiệu (RSSI)</span>
+                <span id="esp-detail-rssi" style="font-family: var(--font-mono); color: #10b981;">-60 dBm (Tốt)</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                <span style="color: #94a3b8;">Thời Gian Chạy (Uptime)</span>
+                <span id="esp-detail-uptime" style="font-family: var(--font-mono); color: #f8fafc;">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extended Controls -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <span>Lệnh Điều Khiển Trực Tiếp</span>
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <button onclick="sendEspCommand('RELAY1_ON')" class="btn-toggle-switch" style="margin-top: 0;">Bật Đèn (R1)</button>
+              <button onclick="sendEspCommand('RELAY1_OFF')" class="btn-toggle-switch" style="margin-top: 0;">Tắt Đèn (R1)</button>
+              <button onclick="sendEspCommand('RELAY2_ON')" class="btn-toggle-switch" style="margin-top: 0;">Bật Quạt (R2)</button>
+              <button onclick="sendEspCommand('RELAY2_OFF')" class="btn-toggle-switch" style="margin-top: 0;">Tắt Quạt (R2)</button>
+              <button onclick="sendEspCommand('BLINK')" class="btn-toggle-switch" style="margin-top: 0; grid-column: span 2; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+                ✨ Test LED Onboard (GPIO 8 Chớp Nháy)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terminal Log -->
+        <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              <span>Nhật Ký Tương Tác Phần Cứng (ESP32 Terminal)</span>
+            </h3>
+            <button onclick="clearLogs()" style="font-size: 0.75rem; color: #64748b; cursor: pointer;">Xóa Log</button>
+          </div>
+          <div id="log-terminal" class="log-terminal">
+            <div class="log-line"><span class="log-time">[Init]</span> <span class="log-info">Khởi tạo giao diện điều khiển ESP32 Hub...</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 3: THEO DÕI SERVER (SYSTEM MONITOR) -->
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <section id="view-system" class="view-section">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+          <!-- CPU Card -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+                <span>Vi Xử Lý (CPU)</span>
+              </h3>
+              <span id="sys-cpu-temp" style="font-size: 0.8rem; font-weight: 600; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 0.2rem 0.6rem; border-radius: 6px;">--°C</span>
+            </div>
+            <div id="sys-cpu-model" style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;">--</div>
+            <div style="font-size: 2.25rem; font-weight: 700; font-family: var(--font-mono); color: #38bdf8;" id="sys-cpu-percent">--%</div>
+            <div class="metric-bar-bg"><div id="sys-cpu-bar" class="metric-bar-fill" style="width: 0%;"></div></div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; margin-top: 0.5rem;">
+              <span>Số nhân/luồng</span>
+              <span id="sys-cpu-cores">-- Cores</span>
+            </div>
+          </div>
+
+          <!-- RAM Card -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19v-3"></path><path d="M10 19v-3"></path><path d="M14 19v-3"></path><path d="M18 19v-3"></path><path d="M6 8V5"></path><path d="M10 8V5"></path><path d="M14 8V5"></path><path d="M18 8V5"></path><rect x="2" y="8" width="20" height="8" rx="2"></rect></svg>
+                <span>Bộ Nhớ (RAM)</span>
+              </h3>
+              <span id="sys-ram-usage-str" style="font-size: 0.8rem; color: #94a3b8; font-family: var(--font-mono);">-- / --</span>
+            </div>
+            <div style="font-size: 2.25rem; font-weight: 700; font-family: var(--font-mono); color: #818cf8;" id="sys-ram-percent">--%</div>
+            <div class="metric-bar-bg"><div id="sys-ram-bar" class="metric-bar-fill" style="width: 0%; background: linear-gradient(90deg, #818cf8, #a5b4fc);"></div></div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; margin-top: 0.5rem;">
+              <span>Bộ nhớ khả dụng</span>
+              <span id="sys-ram-available">--</span>
+            </div>
+          </div>
+
+          <!-- Storage Card -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="12" x2="2" y2="12"></line><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path><line x1="6" y1="16" x2="6.01" y2="16"></line><line x1="10" y1="16" x2="10.01" y2="16"></line></svg>
+                <span>Ổ Đĩa Lưu Trữ</span>
+              </h3>
+              <span id="sys-disk-percent" style="font-size: 0.8rem; font-weight: 600; color: #34d399;">--%</span>
+            </div>
+            <div id="sys-disk-info" style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;">--</div>
+            <div class="metric-bar-bg"><div id="sys-disk-bar" class="metric-bar-fill" style="width: 0%; background: linear-gradient(90deg, #10b981, #34d399);"></div></div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; margin-top: 0.5rem;">
+              <span>Còn trống</span>
+              <span id="sys-disk-free">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Host System Overview -->
+        <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; margin-bottom: 1rem;">Thông Tin Hệ Điều Hành Máy Chủ</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div class="info-stat-box">
+              <span class="info-stat-label">Hostname</span>
+              <span class="info-stat-value" id="sys-hostname" style="color: #38bdf8;">--</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Nền tảng OS</span>
+              <span class="info-stat-value" id="sys-platform">--</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Tải Trung Bình (Load Avg)</span>
+              <span class="info-stat-value" id="sys-loadavg" style="font-family: var(--font-mono);">--</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Thời Gian Hoạt Động</span>
+              <span class="info-stat-value" id="sys-uptime" style="color: #10b981;">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 4: CÀI ĐẶT (SETTINGS) -->
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <section id="view-settings" class="view-section">
+        <div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
+          <!-- Master Key Security -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+              <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; color: #10b981;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </div>
+              <div>
+                <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc;">Bảo Mật Khóa Quản Trị (Master Key)</h3>
+                <p style="font-size: 0.8rem; color: #94a3b8;">Phiên đăng nhập quản trị đang được bảo vệ bằng Cookie HttpOnly</p>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: rgba(15, 23, 42, 0.6); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+              <span style="font-size: 0.85rem; color: #94a3b8;">Trạng thái phiên:</span>
+              <span style="color: #10b981; font-weight: 600; font-size: 0.85rem;">Đã xác thực (Authenticated)</span>
+            </div>
+          </div>
+
+          <!-- ESP32 IP Config -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+              <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(56, 189, 248, 0.15); display: flex; align-items: center; justify-content: center; color: #38bdf8;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              </div>
+              <div>
+                <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc;">Cấu Hình Địa Chỉ IP ESP32 Hub</h3>
+                <p style="font-size: 0.8rem; color: #94a3b8;">IP được lưu vào file cấu hình .esp_ip và tự động kết nối</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.75rem;">
+              <input type="text" id="input-esp-ip" value="192.168.1.43" style="flex: 1; background: rgba(14, 20, 34, 0.9); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 0.75rem 1rem; color: #fff; font-family: var(--font-mono); font-size: 0.9rem;" />
+              <button onclick="saveEspIp()" class="btn-toggle-switch" style="width: auto; margin-top: 0; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border: none; padding: 0 1.25rem;">
+                Lưu IP
+              </button>
+            </div>
+          </div>
+
+          <!-- Architecture Specs -->
+          <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: #f8fafc; margin-bottom: 0.75rem;">Kiến Trúc Hệ Thống 100% Python</h3>
+            <p style="font-size: 0.85rem; color: #94a3b8; line-height: 1.6; margin-bottom: 1rem;">
+              Hệ thống đã được chuyển đổi hoàn toàn sang kiến trúc <strong>100% Python thuần túy</strong>. 
+              Giao diện người dùng được kết xuất trực tiếp bằng FastAPI & Jinja2 Templates, giao tiếp thời gian thực qua WebSocket & REST API mà không còn phụ thuộc vào Node.js, Next.js hay npm.
+            </p>
+            <div style="padding: 0.75rem 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 10px; font-size: 0.825rem; color: #6ee7b7;">
+              ✅ Thiết bị máy lạnh (Comfee AC) đã được dỡ bỏ hoàn toàn khỏi mã nguồn và giao diện.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" style="position: fixed; bottom: 0; left: 0; right: 0; background: rgba(14, 20, 34, 0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--border-subtle); display: none; justify-content: space-around; padding: 0.5rem 0; z-index: 1000;">
+      <button class="mobile-nav-btn active" onclick="switchView('overview')" id="mob-overview">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span style="font-size: 0.7rem; margin-top: 2px;">Tổng Quan</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="switchView('esp32')" id="mob-esp32">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+        <span style="font-size: 0.7rem; margin-top: 2px;">ESP32 Hub</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="switchView('system')" id="mob-system">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+        <span style="font-size: 0.7rem; margin-top: 2px;">Server</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="switchView('settings')" id="mob-settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span style="font-size: 0.7rem; margin-top: 2px;">Cài Đặt</span>
+      </button>
+    </nav>
+  </div>
+
+  <style>
+    @media (max-width: 768px) {
+      .app-sidebar { display: none !important; }
+      .mobile-bottom-nav { display: flex !important; }
+    }
+  </style>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- Audio Synthesizer Feedback (No external assets required!) -->
+  <script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq = 520, type = 'sine', duration = 0.08) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+    function playPowerSound(isOn) {
+      if (isOn) {
+        playBeep(440, 'triangle', 0.06);
+        setTimeout(() => playBeep(880, 'sine', 0.1), 60);
+      } else {
+        playBeep(660, 'sine', 0.06);
+        setTimeout(() => playBeep(330, 'triangle', 0.1), 60);
+      }
+    }
+  </script>
+
+  <!-- Core Dashboard Application Logic -->
+  <script>
+    let currentEspState = {
+      online: false,
+      relay1: false,
+      relay2: false,
+      auto_fan: false,
+      temp: 31.0,
+      humidity: 62.0,
+      ip: '192.168.1.43',
+      ssid: 'MAI VAN KHANH',
+      rssi: -60,
+      uptime: 0
+    };
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.mobile-nav-btn').forEach(el => el.classList.remove('active'));
+
+      const targetView = document.getElementById('view-' + viewName);
+      if (targetView) targetView.classList.add('active');
+
+      const sideBtn = document.getElementById('nav-' + viewName);
+      if (sideBtn) sideBtn.classList.add('active');
+
+      const mobBtn = document.getElementById('mob-' + viewName);
+      if (mobBtn) mobBtn.classList.add('active');
+
+      const titles = {
+        overview: 'Tổng Quan Hệ Sinh Thái J',
+        esp32: 'ESP32-C3 Smart Hub (Chi Tiết)',
+        system: 'Theo Dõi Máy Chủ Server',
+        settings: 'Cài Đặt & Quản Trị Hệ Thống'
+      };
+      document.getElementById('page-title').textContent = titles[viewName] || 'Hệ Sinh Thái J';
+      playBeep(480, 'sine', 0.03);
+    }
+
+    function addLog(text, type = 'ok') {
+      const logBox = document.getElementById('log-terminal');
+      if (!logBox) return;
+      const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.innerHTML = `<span class="log-time">[${now}]</span> <span class="log-${type}">${text}</span>`;
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function clearLogs() {
+      const logBox = document.getElementById('log-terminal');
+      if (logBox) logBox.innerHTML = '';
+    }
+
+    function updateEspUI(data) {
+      currentEspState = Object.assign(currentEspState, data);
+
+      // Status pill
+      const dot = document.getElementById('esp-status-dot');
+      const text = document.getElementById('esp-status-text');
+      if (currentEspState.online) {
+        dot.className = 'pulse-dot online';
+        text.textContent = 'ESP32: Online';
+      } else {
+        dot.className = 'pulse-dot offline';
+        text.textContent = 'ESP32: Offline';
+      }
+
+      // Relay 1 (Đèn)
+      const cardR1 = document.getElementById('card-relay1');
+      const badgeR1 = document.getElementById('relay1-badge');
+      const textR1 = document.getElementById('text-relay1');
+      if (currentEspState.relay1) {
+        cardR1.classList.add('active-device');
+        badgeR1.textContent = 'ĐANG BẬT';
+        badgeR1.style.background = 'rgba(251, 191, 36, 0.2)';
+        badgeR1.style.color = '#fbbf24';
+        textR1.textContent = 'TẮT ĐÈN';
+      } else {
+        cardR1.classList.remove('active-device');
+        badgeR1.textContent = 'ĐÃ TẮT';
+        badgeR1.style.background = 'rgba(255,255,255,0.08)';
+        badgeR1.style.color = '#94a3b8';
+        textR1.textContent = 'BẬT ĐÈN';
+      }
+
+      // Relay 2 (Quạt)
+      const cardR2 = document.getElementById('card-relay2');
+      const badgeR2 = document.getElementById('relay2-badge');
+      const textR2 = document.getElementById('text-relay2');
+      const fanSvg = document.getElementById('fan-svg');
+      if (currentEspState.relay2) {
+        cardR2.classList.add('active-device');
+        badgeR2.textContent = 'ĐANG CHẠY';
+        badgeR2.style.background = 'rgba(56, 189, 248, 0.2)';
+        badgeR2.style.color = '#38bdf8';
+        textR2.textContent = 'TẮT QUẠT';
+        if (fanSvg) fanSvg.classList.add('spin-fan');
+      } else {
+        cardR2.classList.remove('active-device');
+        badgeR2.textContent = 'ĐÃ DỪNG';
+        badgeR2.style.background = 'rgba(255,255,255,0.08)';
+        badgeR2.style.color = '#94a3b8';
+        textR2.textContent = 'BẬT QUẠT';
+        if (fanSvg) fanSvg.classList.remove('spin-fan');
+      }
+
+      // Auto Fan
+      const cardAuto = document.getElementById('card-autofan');
+      const badgeAuto = document.getElementById('autofan-badge');
+      const textAuto = document.getElementById('text-autofan');
+      if (currentEspState.auto_fan) {
+        cardAuto.classList.add('active-device');
+        badgeAuto.textContent = 'TỰ ĐỘNG BẬT';
+        badgeAuto.style.background = 'rgba(16, 185, 129, 0.2)';
+        badgeAuto.style.color = '#10b981';
+        textAuto.textContent = 'TẮT TỰ ĐỘNG';
+      } else {
+        cardAuto.classList.remove('active-device');
+        badgeAuto.textContent = 'THỦ CÔNG';
+        badgeAuto.style.background = 'rgba(255,255,255,0.08)';
+        badgeAuto.style.color = '#94a3b8';
+        textAuto.textContent = 'BẬT TỰ ĐỘNG';
+      }
+
+      // DHT11 Sensor
+      if (currentEspState.temp !== undefined && currentEspState.temp !== null) {
+        document.getElementById('dht-temp').textContent = Number(currentEspState.temp).toFixed(1) + '°C';
+      }
+      if (currentEspState.humidity !== undefined && currentEspState.humidity !== null) {
+        document.getElementById('dht-hum').textContent = Math.round(currentEspState.humidity) + '%';
+      }
+      document.getElementById('dht-time').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', { hour12: false });
+
+      // ESP32 Detail Specs
+      if (currentEspState.ip) {
+        document.getElementById('hero-esp-ip').textContent = currentEspState.ip;
+        document.getElementById('esp-detail-ip').textContent = currentEspState.ip;
+      }
+      if (currentEspState.ssid) {
+        document.getElementById('esp-detail-ssid').textContent = currentEspState.ssid;
+      }
+      if (currentEspState.rssi) {
+        document.getElementById('esp-detail-rssi').textContent = currentEspState.rssi + ' dBm';
+      }
+      if (currentEspState.uptime !== undefined) {
+        const u = currentEspState.uptime;
+        const hrs = Math.floor(u / 3600);
+        const mins = Math.floor((u % 3600) / 60);
+        const secs = u % 60;
+        document.getElementById('esp-detail-uptime').textContent = `${hrs}h ${mins}m ${secs}s`;
+      }
+    }
+
+    function updateSystemUI(metrics) {
+      if (!metrics) return;
+      const cpu = metrics.cpu;
+      const ram = metrics.ram;
+      const disks = metrics.disks;
+      const sys = metrics.system;
+
+      // Quick bar
+      document.getElementById('quick-server-uptime').textContent = 'Uptime: ' + sys.uptimeFormatted;
+      document.getElementById('quick-cpu-val').textContent = cpu.usagePercent + '%';
+      document.getElementById('quick-cpu-bar').style.width = cpu.usagePercent + '%';
+      document.getElementById('quick-ram-val').textContent = ram.usagePercent + '%';
+      document.getElementById('quick-ram-bar').style.width = ram.usagePercent + '%';
+
+      // System View CPU
+      document.getElementById('sys-cpu-model').textContent = cpu.model;
+      document.getElementById('sys-cpu-percent').textContent = cpu.usagePercent + '%';
+      document.getElementById('sys-cpu-bar').style.width = cpu.usagePercent + '%';
+      document.getElementById('sys-cpu-cores').textContent = cpu.cores + ' Cores';
+      if (cpu.tempCelsius) {
+        document.getElementById('sys-cpu-temp').textContent = cpu.tempCelsius + '°C';
+      }
+
+      // System View RAM
+      document.getElementById('sys-ram-usage-str').textContent = ram.usedFormatted + ' / ' + ram.totalFormatted;
+      document.getElementById('sys-ram-percent').textContent = ram.usagePercent + '%';
+      document.getElementById('sys-ram-bar').style.width = ram.usagePercent + '%';
+      document.getElementById('sys-ram-available').textContent = ram.availableFormatted;
+
+      // System View Disks
+      document.getElementById('sys-disk-percent').textContent = disks.overallUsagePercent + '%';
+      document.getElementById('sys-disk-info').textContent = disks.usedStorageFormatted + ' / ' + disks.totalStorageFormatted;
+      document.getElementById('sys-disk-bar').style.width = disks.overallUsagePercent + '%';
+      document.getElementById('sys-disk-free').textContent = disks.availableStorageFormatted;
+
+      // System View Host
+      document.getElementById('sys-hostname').textContent = sys.hostname;
+      document.getElementById('sys-platform').textContent = sys.platform;
+      document.getElementById('sys-loadavg').textContent = sys.loadAvg.map(n => Number(n).toFixed(2)).join(' ');
+      document.getElementById('sys-uptime').textContent = sys.uptimeFormatted;
+    }
+
+    async function sendEspCommand(action) {
+      playBeep(520, 'sine', 0.05);
+      addLog(`Gửi lệnh -> [${action}]`, 'info');
+      try {
+        const res = await fetch('/api/esp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: action })
+        });
+        const json = await res.json();
+        if (json.success && json.data) {
+          updateEspUI(json.data);
+          addLog(`Thành công: ${json.message || action}`, 'ok');
+          if (action.endsWith('_ON')) playPowerSound(true);
+          else if (action.endsWith('_OFF')) playPowerSound(false);
+        } else {
+          addLog(`Lỗi phản hồi: ${json.message || 'Thất bại'}`, 'error');
+        }
+      } catch (err) {
+        addLog(`Lỗi kết nối tới server: ${err.message}`, 'error');
+      }
+    }
+
+    function toggleRelay1() {
+      const nextAction = currentEspState.relay1 ? 'RELAY1_OFF' : 'RELAY1_ON';
+      sendEspCommand(nextAction);
+    }
+
+    function toggleRelay2() {
+      const nextAction = currentEspState.relay2 ? 'RELAY2_OFF' : 'RELAY2_ON';
+      sendEspCommand(nextAction);
+    }
+
+    function toggleAutoFan() {
+      const nextAction = currentEspState.auto_fan ? 'AUTO_OFF' : 'AUTO_ON';
+      sendEspCommand(nextAction);
+    }
+
+    async function saveEspIp() {
+      const ip = document.getElementById('input-esp-ip').value.trim();
+      if (!ip) return;
+      try {
+        const res = await fetch('/api/esp/set-ip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip: ip })
+        });
+        const json = await res.json();
+        if (json.success) {
+          alert('Đã cập nhật IP mới cho ESP32 Hub: ' + ip);
+          fetchEsp();
+        } else {
+          alert('Lỗi cập nhật IP: ' + json.message);
+        }
+      } catch (e) {
+        alert('Lỗi gửi yêu cầu: ' + e.message);
+      }
+    }
+
+    async function fetchEsp() {
+      try {
+        const res = await fetch('/api/esp');
+        const json = await res.json();
+        if (json.success && json.data) {
+          updateEspUI(json.data);
+        }
+      } catch (e) {}
+    }
+
+    async function fetchSystem() {
+      try {
+        const res = await fetch('/api/system/metrics');
+        const json = await res.json();
+        if (json.success && json.metrics) {
+          updateSystemUI(json.metrics);
+        }
+      } catch (e) {}
+    }
+
+    async function handleLogout() {
+      if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi Hệ Sinh Thái J?')) {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+      }
+    }
+
+    // Real-time Clock
+    function updateClock() {
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) {
+        clockEl.textContent = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // WebSocket real-time push stream
+    function initWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      let ws = null;
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+          addLog('Đã kết nối luồng thời gian thực WebSocket!', 'ok');
+        };
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.esp) updateEspUI(msg.esp);
+            if (msg.system) updateSystemUI(msg.system);
+          } catch (e) {}
+        };
+        ws.onclose = () => {
+          // Reconnect after 3s
+          setTimeout(initWebSocket, 3000);
+        };
+        ws.onerror = () => {
+          ws.close();
+        };
+      } catch (e) {
+        setTimeout(initWebSocket, 4000);
+      }
+    }
+
+    // Initial load
+    fetchEsp();
+    fetchSystem();
+    initWebSocket();
+    // Fallback polling interval every 4s
+    setInterval(fetchEsp, 4000);
+    setInterval(fetchSystem, 3000);
+  </script>
+</body>
+</html>

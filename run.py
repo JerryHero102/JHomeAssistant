@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Jerry Khanh Smart Home Hub - Unified Launcher
+Hệ Sinh Thái J (Jerry Smart Home Ecosystem) - 100% Python Full-Stack Launcher
 Starts:
-1. Python FastAPI Backend (Port 8000) - Direct Hardware Control (Comfee LAN & ESP32)
-2. React Next.js Frontend (Port 3000) - Full Interactive Dashboard UI
+1. Unified Python FastAPI Full-Stack Server (Port 3000)
+   - Serves High-Performance UI directly with Jinja2 & Tailwind/Glassmorphism CSS
+   - Real-Time Hardware Communication with ESP32-C3 via WebSocket & AsyncIO
+   - Zero Node.js / Zero npm dependency
 """
 
 import sys
@@ -20,7 +22,7 @@ if not os.path.exists(VENV_PYTHON):
 processes = []
 
 def cleanup(sig=None, frame=None):
-    print("\n[HUB] Dang dung tat ca cac tien trinh...")
+    print("\n[HỆ SINH THÁI J] Đang dừng máy chủ...")
     for p in processes:
         try:
             p.terminate()
@@ -30,49 +32,37 @@ def cleanup(sig=None, frame=None):
                 p.kill()
             except Exception:
                 pass
-    print("[HUB] Da tat toan bo he thong!")
+    print("[HỆ SINH THÁI J] Đã tắt toàn bộ hệ thống an toàn!")
     sys.exit(0)
 
 signal.signal(signal.SIGINT, cleanup)
 signal.signal(signal.SIGTERM, cleanup)
 
 def main():
-    print("=" * 60)
-    print("  🏠 JERRY KHANH SMART HOME HUB (HYBRID OPTIMIZED ARCHITECTURE)")
-    print("=" * 60)
-    print("  🚀 [1/2] Khoi dong Python FastAPI Backend tren cong 8000...")
+    print("=" * 64)
+    print("  🏠 HỆ SINH THÁI J - JERRY SMART HOME (100% PYTHON FULL-STACK)")
+    print("=" * 64)
+    print("  🚀 Đang khởi động máy chủ FastAPI Hub trên cổng 3000...")
     
-    backend_proc = subprocess.Popen(
+    server_proc = subprocess.Popen(
         [VENV_PYTHON, "backend/server.py"],
         cwd=BASE_DIR,
     )
-    processes.append(backend_proc)
+    processes.append(server_proc)
 
-    # Wait 1.5s for FastAPI to bind
-    time.sleep(1.5)
+    time.sleep(1.2)
 
-    print("  🎨 [2/2] Khoi dong React / Next.js Frontend tren cong 3000...")
-    frontend_proc = subprocess.Popen(
-        ["npm", "run", "dev"],
-        cwd=BASE_DIR,
-    )
-    processes.append(frontend_proc)
-
-    print("\n" + "=" * 60)
-    print("  ✅ HE THONG DA SAN SANG!")
+    print("\n" + "=" * 64)
+    print("  ✅ HỆ THỐNG ĐÃ SẴN SÀNG!")
     print("  🌐 Dashboard: http://localhost:3000")
-    print("  ⚡ Backend API: http://localhost:8000")
-    print("  (Nhan Ctrl + C de tat toan bo he thong)")
-    print("=" * 60 + "\n")
+    print("  ⚡ ESP32-C3 Target: 192.168.1.43")
+    print("  (Nhấn Ctrl + C để dừng hệ thống)")
+    print("=" * 64 + "\n")
 
     while True:
         time.sleep(1)
-        # If any process died unexpectedly
-        if backend_proc.poll() is not None:
-            print("[WARN] Backend da dung dot ngot!")
-            cleanup()
-        if frontend_proc.poll() is not None:
-            print("[WARN] Frontend da dung dot ngot!")
+        if server_proc.poll() is not None:
+            print("[WARN] Máy chủ đã dừng!")
             cleanup()
 
 if __name__ == "__main__":

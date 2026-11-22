@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-FastAPI Backend for Jerry Khanh Smart Home Hub
-Connects directly to:
-1. Comfee Air Conditioner via Local LAN Socket (Port 6444)
-2. ESP32-C3 Super Mini Hub via Wi-Fi REST API (Port 80)
-3. System Telemetry & Performance via psutil
-4. Schedules & Automation Manager
+Hệ Sinh Thái J (Jerry Smart Home Ecosystem) - 100% Python Full-Stack Hub
+Architecture:
+- Backend: FastAPI + AsyncIO + psutil + httpx + WebSockets
+- Frontend: Jinja2 Templates + Vanilla Reactive JS + Tailwind/Glassmorphism CSS
+- Hardware: ESP32-C3 Super Mini Hub via Wi-Fi REST API (Port 80)
+- Zero Node.js / Zero npm dependency
 """
 
 import sys
@@ -14,31 +14,31 @@ import json
 import time
 import asyncio
 from datetime import datetime
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Set
+from contextlib import asynccontextmanager
 
 import psutil
 import httpx
 import hmac
-from fastapi import FastAPI, Request, Response, HTTPException, Query
+from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-# Add scripts directory to path to use lan_bridge
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPTS_DIR = os.path.join(BASE_DIR, "scripts")
-if SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, SCRIPTS_DIR)
-
-import lan_bridge
+PUBLIC_DIR = os.path.join(BASE_DIR, "public")
+TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
+ESP_IP_FILE = os.path.join(BASE_DIR, ".esp_ip")
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Hardware Configuration
 # ═══════════════════════════════════════════════════════════════════════════
 def get_esp_ip() -> str:
     try:
-        ip_file = os.path.join(BASE_DIR, ".esp_ip")
-        if os.path.exists(ip_file):
-            with open(ip_file, "r", encoding="utf-8") as f:
+        if os.path.exists(ESP_IP_FILE):
+            with open(ESP_IP_FILE, "r", encoding="utf-8") as f:
                 ip = f.read().strip()
                 if ip:
                     return ip
@@ -46,46 +46,18 @@ def get_esp_ip() -> str:
         pass
     return "192.168.1.43"
 
+def save_esp_ip_to_file(ip: str):
+    with open(ESP_IP_FILE, "w", encoding="utf-8") as f:
+        f.write(ip.strip())
+
 ESP32_IP = get_esp_ip()
 ESP32_API_KEY = "jerry-hub-secure-2026"
-COMFEE_DEFAULT_IP = "192.168.1.37"
-SCHEDULES_FILE = os.path.join(BASE_DIR, "backend", "schedules.json")
+MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "huhgoj-vikjyx-Dezxi1")
+PORT = int(os.getenv("PORT", "3000"))
 
-# In-memory device state cache
-current_ac_ip = COMFEE_DEFAULT_IP
-ac_cache: Dict[str, Any] = {
-    "success": True,
-    "id": f"comfee-real-{lan_bridge.DEVICE_ID}",
-    "name": "Máy Lạnh Comfee",
-    "room": "Phòng Khách",
-    "model": "Comfee Inverter",
-    "ip": COMFEE_DEFAULT_IP,
-    "online": True,
-    "power": False,
-    "targetTemp": 27.0,
-    "indoorTemp": 31.5,
-    "outdoorTemp": 29.5,
-    "indoorHumidity": 56,
-    "mode": "cool",
-    "fanSpeed": "auto",
-    "swingVertical": True,
-    "swingHorizontal": False,
-    "eco": False,
-    "turbo": False,
-    "sleep": False,
-    "screenDisplay": True,
-    "buzzerFeedback": True,
-    "filterCleanliness": 96,
-    "powerUsageWatts": 620,
-    "energyTodayKwh": 2.6,
-    "timerMinutesRemaining": None,
-    "connectionType": "midea_cloud",
-    "lastUpdated": datetime.now().isoformat(),
-}
-
-# ESP32 state cache
+# In-memory ESP32 state cache
 esp_cache: Dict[str, Any] = {
-    "online": True,
+    "online": False,
     "led": False,
     "blink": False,
     "relay": False,
@@ -93,14 +65,12 @@ esp_cache: Dict[str, Any] = {
     "relay2": False,
     "auto_fan": False,
     "temp_on": 30.0,
-    "temp_off": 29.0,
+    "temp_off": 28.0,
     "chip": "ESP32-C3",
     "ip": ESP32_IP,
     "ssid": "MAI VAN KHANH",
-    "rssi": -65,
+    "rssi": -60,
     "uptime": 0,
-    "oled": True,
-    "screen_text": "Jerry Khanh",
     "temp": 31.0,
     "humidity": 62.0,
 }
@@ -110,12 +80,32 @@ metrics_history: List[Dict[str, Any]] = []
 
 # Persistent HTTP client for ESP32
 http_client: Optional[httpx.AsyncClient] = None
-ac_lock = asyncio.Lock()
+
+# Active WebSocket connections
+active_websockets: Set[WebSocket] = set()
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Lifespan
+# ═══════════════════════════════════════════════════════════════════════════
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global http_client
+    http_client = httpx.AsyncClient(timeout=3.0)
+    sync_task = asyncio.create_task(background_sync_loop())
+    ws_task = asyncio.create_task(websocket_broadcast_loop())
+    print(f"\n[HỆ SINH THÁI J] 100% Python Hub đã khởi động tại http://localhost:{PORT}")
+    yield
+    sync_task.cancel()
+    ws_task.cancel()
+    if http_client:
+        await http_client.aclose()
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # FastAPI App Setup
 # ═══════════════════════════════════════════════════════════════════════════
-app = FastAPI(title="Jerry Khanh Smart Home Core API", version="2.0.0")
+app = FastAPI(title="Hệ Sinh Thái J Core API", version="2.5.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -125,37 +115,87 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.on_event("startup")
-async def on_startup():
-    global http_client
-    http_client = httpx.AsyncClient(timeout=3.0)
-    # Background sync task
-    asyncio.create_task(background_sync_loop())
-    print("\n[FASTAPI] Backend khoi dong thanh cong tren cong 8000!")
-
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    global http_client
-    if http_client:
-        await http_client.aclose()
+# Static & Templates
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
+if os.path.exists(PUBLIC_DIR):
+    app.mount("/public", StaticFiles(directory=PUBLIC_DIR), name="public")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Background Hardware Sync
+# Root Static Assets for PWA
+# ═══════════════════════════════════════════════════════════════════════════
+@app.get("/manifest.json")
+async def get_manifest():
+    p = os.path.join(PUBLIC_DIR, "manifest.json")
+    if os.path.exists(p):
+        return FileResponse(p, media_type="application/manifest+json")
+    raise HTTPException(status_code=404)
+
+@app.get("/sw.js")
+async def get_sw():
+    p = os.path.join(PUBLIC_DIR, "sw.js")
+    if os.path.exists(p):
+        return FileResponse(p, media_type="application/javascript")
+    raise HTTPException(status_code=404)
+
+@app.get("/favicon.ico")
+async def get_favicon():
+    p = os.path.join(PUBLIC_DIR, "favicon.ico")
+    if os.path.exists(p):
+        return FileResponse(p, media_type="image/x-icon")
+    raise HTTPException(status_code=404)
+
+@app.get("/apple-touch-icon.png")
+async def get_apple_icon():
+    p = os.path.join(PUBLIC_DIR, "apple-touch-icon.png")
+    if os.path.exists(p):
+        return FileResponse(p, media_type="image/png")
+    raise HTTPException(status_code=404)
+
+@app.get("/icons/{filename}")
+async def get_pwa_icon(filename: str):
+    p = os.path.join(PUBLIC_DIR, "icons", filename)
+    if os.path.exists(p):
+        return FileResponse(p)
+    raise HTTPException(status_code=404)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Authentication Helper
+# ═══════════════════════════════════════════════════════════════════════════
+def is_authenticated(request: Request) -> bool:
+    session = request.cookies.get("ha_auth_session")
+    return session == "authenticated_master_key_session"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Frontend HTML Routes
+# ═══════════════════════════════════════════════════════════════════════════
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def serve_index(request: Request):
+    if not is_authenticated(request):
+        return RedirectResponse(url="/login")
+    return templates.TemplateResponse(request=request, name="index.html", context={"esp": esp_cache})
+
+@app.api_route("/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def serve_login(request: Request):
+    if is_authenticated(request):
+        return RedirectResponse(url="/")
+    return templates.TemplateResponse(request=request, name="login.html")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Background Hardware Sync & WebSocket Broadcast
 # ═══════════════════════════════════════════════════════════════════════════
 async def background_sync_loop():
-    """Sync hardware states periodically without blocking HTTP endpoints"""
-    global ac_cache, current_ac_ip, esp_cache
-    ac_sync_counter = 0
-
+    """Poll ESP32 hardware states periodically without blocking"""
+    global esp_cache
     while True:
-        # 1. Sync ESP32 (every 4s)
+        target_ip = get_esp_ip()
         try:
             if http_client:
                 r = await http_client.get(
-                    f"http://{ESP32_IP}/api/status",
+                    f"http://{target_ip}/api/status",
                     params={"key": ESP32_API_KEY},
                     timeout=2.0
                 )
@@ -163,34 +203,13 @@ async def background_sync_loop():
                     esp_data = r.json()
                     esp_cache.update(esp_data)
                     esp_cache["online"] = True
+                    esp_cache["ip"] = target_ip
+                else:
+                    esp_cache["online"] = False
         except Exception:
             esp_cache["online"] = False
 
-        # 2. Sync Comfee AC gently (every 30s) to avoid overwhelming AC Wi-Fi chip
-        ac_sync_counter += 1
-        if ac_sync_counter >= 7:
-            ac_sync_counter = 0
-            try:
-                async with ac_lock:
-                    dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
-                    try:
-                        current_ac_ip = active_ip
-                        fresh_ac = lan_bridge.build_device_dict(dev, active_ip)
-                        if fresh_ac.get("success"):
-                            fresh_ac["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                            fresh_ac["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                            fresh_ac["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                            fresh_ac["connectionType"] = "midea_cloud"
-                            ac_cache.update(fresh_ac)
-                    finally:
-                        try:
-                            dev._lan._disconnect()
-                        except Exception:
-                            pass
-            except Exception:
-                pass
-
-        # 3. Collect System Metrics History
+        # Collect Host System Metrics
         try:
             cpu = psutil.cpu_percent(interval=None)
             ram = psutil.virtual_memory().percent
@@ -204,142 +223,71 @@ async def background_sync_loop():
 
             now_str = datetime.now().strftime("%H:%M:%S")
             metrics_history.append({"time": now_str, "cpu": cpu, "ram": ram, "temp": temp})
-            if len(metrics_history) > 25:
+            if len(metrics_history) > 30:
                 metrics_history.pop(0)
         except Exception:
             pass
 
-        await asyncio.sleep(4)
+        await asyncio.sleep(3)
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# 1. /api/devices (Comfee AC + Hardware Status)
-# ═══════════════════════════════════════════════════════════════════════════
-@app.get("/api/devices")
-async def get_devices(force: bool = False, refresh: bool = False):
-    global ac_cache, current_ac_ip
-    if force or refresh:
-        try:
-            async with ac_lock:
-                dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
+async def websocket_broadcast_loop():
+    """Broadcast state to all open WebSockets every 2 seconds"""
+    while True:
+        if active_websockets:
+            payload = json.dumps({
+                "esp": esp_cache,
+                "system": build_system_metrics()
+            })
+            dead_sockets = set()
+            for ws in active_websockets:
                 try:
-                    current_ac_ip = active_ip
-                    fresh = lan_bridge.build_device_dict(dev, active_ip)
-                    if fresh.get("success"):
-                        fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                        fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                        fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                        fresh["connectionType"] = "midea_cloud"
-                        ac_cache.update(fresh)
-                        return {
-                            "success": True,
-                            "devices": [ac_cache],
-                            "refreshed": True,
-                            "message": "Đã cập nhật dữ liệu mới nhất từ máy lạnh Comfee!",
-                        }
-                finally:
-                    try:
-                        dev._lan._disconnect()
-                    except Exception:
-                        pass
-        except Exception as e:
-            pass
-
-    return {
-        "success": True,
-        "devices": [ac_cache]
-    }
-
-
-# ═══════════════════════════════════════════════════════════════════════════
-# 2. /api/control (Direct Local Socket Control to Comfee AC)
-# ═══════════════════════════════════════════════════════════════════════════
-class ControlBody(BaseModel):
-    deviceId: str
-    updates: Dict[str, Any]
-
-@app.post("/api/control")
-async def post_control(body: ControlBody):
-    global ac_cache, current_ac_ip
-    updates = body.updates
-    sync_source = "local"
-
-    try:
-        async with ac_lock:
-            dev, active_ip = await lan_bridge.connect_device(current_ac_ip)
-            try:
-                current_ac_ip = active_ip
-
-                if "power" in updates:
-                    dev.power_state = bool(updates["power"])
-                if "targetTemp" in updates:
-                    dev.target_temperature = float(updates["targetTemp"])
-                if "mode" in updates:
-                    dev.operational_mode = lan_bridge.to_mode_enum(updates["mode"])
-                if "fanSpeed" in updates:
-                    dev.fan_speed = lan_bridge.to_fan_enum(updates["fanSpeed"])
-                if "eco" in updates:
-                    dev.eco = bool(updates["eco"])
-                if "turbo" in updates:
-                    dev.turbo = bool(updates["turbo"])
-                if "sleep" in updates:
-                    dev.sleep = bool(updates["sleep"])
-                if "screenDisplay" in updates:
-                    dev.display_on = bool(updates["screenDisplay"])
-                if "swingVertical" in updates:
-                    dev.swing_mode = lan_bridge.AC.SwingMode.VERTICAL if updates["swingVertical"] else lan_bridge.AC.SwingMode.OFF
-
-                dev.beep = True
-                await asyncio.wait_for(dev.apply(), timeout=5.0)
-                await asyncio.sleep(0.3)
-                await asyncio.wait_for(dev.refresh(), timeout=4.0)
-
-                fresh = lan_bridge.build_device_dict(dev, active_ip)
-                if fresh.get("success"):
-                    fresh["filterCleanliness"] = ac_cache.get("filterCleanliness", 96)
-                    fresh["powerUsageWatts"] = ac_cache.get("powerUsageWatts", 620)
-                    fresh["energyTodayKwh"] = ac_cache.get("energyTodayKwh", 2.6)
-                    fresh["connectionType"] = "midea_cloud"
-                    ac_cache.update(fresh)
-                    sync_source = "lan_hardware"
-                    print(f"[CONTROL-SUCCESS] Da gui lenh thanh cong toi may lanh! Power: {dev.power_state}, Temp: {dev.target_temperature}")
-            finally:
-                try:
-                    dev._lan._disconnect()
+                    await ws.send_text(payload)
                 except Exception:
-                    pass
+                    dead_sockets.add(ws)
+            for ws in dead_sockets:
+                active_websockets.discard(ws)
+        await asyncio.sleep(2)
 
-    except Exception as e:
-        print(f"[CONTROL-WARN] Loi gui qua LAN socket: {e}")
-        # Apply optimistic update to cache
-        ac_cache.update(updates)
-        ac_cache["lastUpdated"] = datetime.now().isoformat()
 
-    return {
-        "success": True,
-        "message": "Đã đồng bộ nhiệt độ & trạng thái trực tiếp với máy lạnh!" if sync_source == "lan_hardware" else "Đã ghi nhận lệnh điều khiển máy lạnh!",
-        "syncSource": sync_source,
-        "device": ac_cache,
-    }
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    active_websockets.add(websocket)
+    try:
+        # Send instant initial state
+        initial_payload = json.dumps({
+            "esp": esp_cache,
+            "system": build_system_metrics()
+        })
+        await websocket.send_text(initial_payload)
+        while True:
+            # Keep socket alive
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        active_websockets.discard(websocket)
+    except Exception:
+        active_websockets.discard(websocket)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 3. /api/esp (ESP32-C3 Super Mini Hub REST API)
+# Hardware APIs (ESP32-C3 Smart Hub)
 # ═══════════════════════════════════════════════════════════════════════════
 @app.get("/api/esp")
 async def get_esp():
     global esp_cache
-    current_ip = get_esp_ip()
+    target_ip = get_esp_ip()
     try:
         if http_client:
             r = await http_client.get(
-                f"http://{current_ip}/api/status",
+                f"http://{target_ip}/api/status",
                 params={"key": ESP32_API_KEY},
                 timeout=2.0
             )
             if r.status_code == 200:
                 esp_cache.update(r.json())
                 esp_cache["online"] = True
+                esp_cache["ip"] = target_ip
     except Exception:
         pass
     return {"success": True, "data": esp_cache}
@@ -349,30 +297,31 @@ class EspBody(BaseModel):
     action: Optional[str] = "STATUS"
     text: Optional[str] = None
 
+
 @app.post("/api/esp")
 async def post_esp(body: EspBody):
     global esp_cache
-    current_ip = get_esp_ip()
+    target_ip = get_esp_ip()
     action = (body.action or "STATUS").upper()
-    endpoint = f"http://{current_ip}/api/status"
+    endpoint = f"http://{target_ip}/api/status"
     params = {"key": ESP32_API_KEY}
 
     if action in ("ON", "OFF", "TOGGLE"):
-        endpoint = f"http://{current_ip}/api/led"
+        endpoint = f"http://{target_ip}/api/led"
         params["action"] = action
     elif action == "BLINK":
-        endpoint = f"http://{current_ip}/api/blink"
+        endpoint = f"http://{target_ip}/api/blink"
     elif action.startswith("RELAY1_") or action.startswith("RELAY2_"):
-        endpoint = f"http://{current_ip}/api/relay"
+        endpoint = f"http://{target_ip}/api/relay"
         params["action"] = action
     elif action.startswith("RELAY_"):
-        endpoint = f"http://{current_ip}/api/relay"
+        endpoint = f"http://{target_ip}/api/relay"
         params["action"] = action.replace("RELAY_", "")
     elif action.startswith("AUTO_"):
-        endpoint = f"http://{current_ip}/api/relay"
+        endpoint = f"http://{target_ip}/api/relay"
         params["action"] = action
     elif action == "SCREEN" and body.text:
-        endpoint = f"http://{current_ip}/api/screen"
+        endpoint = f"http://{target_ip}/api/screen"
         params["text"] = body.text
 
     try:
@@ -391,20 +340,34 @@ async def post_esp(body: EspBody):
 
     return {
         "success": False,
-        "message": f"Không kết nối được ESP32 tại {ESP32_IP}",
+        "message": f"Không thể kết nối tới ESP32 tại {target_ip}",
         "data": esp_cache,
     }
 
 
+class SetIpBody(BaseModel):
+    ip: str
+
+@app.post("/api/esp/set-ip")
+async def set_esp_ip_endpoint(body: SetIpBody):
+    global ESP32_IP
+    new_ip = body.ip.strip()
+    if not new_ip:
+        raise HTTPException(status_code=400, detail="IP không hợp lệ")
+    save_esp_ip_to_file(new_ip)
+    ESP32_IP = new_ip
+    esp_cache["ip"] = new_ip
+    return {"success": True, "message": f"Đã cập nhật IP ESP32 sang {new_ip}", "ip": new_ip}
+
+
 # ═══════════════════════════════════════════════════════════════════════════
-# 4. /api/system/metrics (Host System Telemetry via psutil)
+# Host System Telemetry (psutil)
 # ═══════════════════════════════════════════════════════════════════════════
 def format_bytes(b: int) -> str:
     gb = b / (1024 ** 3)
     return f"{gb:.1f} GB"
 
-@app.get("/api/system/metrics")
-async def get_system_metrics():
+def build_system_metrics() -> Dict[str, Any]:
     # CPU
     cpu_usage = psutil.cpu_percent(interval=None)
     cpu_cores = psutil.cpu_count(logical=True) or 4
@@ -412,7 +375,7 @@ async def get_system_metrics():
     core_temps = [45.0] * min(cpu_cores, 8)
     try:
         temps = psutil.sensors_temperatures()
-        if "coretemp" in temps:
+        if "coretemp" in temps and temps["coretemp"]:
             core_temps = [e.current for e in temps["coretemp"]]
             if core_temps:
                 cpu_temp = core_temps[0]
@@ -460,9 +423,9 @@ async def get_system_metrics():
     except Exception:
         pass
 
-    metrics = {
+    return {
         "cpu": {
-            "model": "Intel / AMD Host Processor",
+            "model": "Host Intel / AMD Processor",
             "cores": cpu_cores,
             "usagePercent": cpu_usage,
             "tempCelsius": cpu_temp,
@@ -481,16 +444,11 @@ async def get_system_metrics():
             "swapUsedFormatted": format_bytes(swap.used),
             "swapUsagePercent": swap.percent,
         },
-        "gpu": {
-            "name": "Integrated Display Controller",
-            "tempCelsius": None,
-        },
         "disks": {
             "totalStorageFormatted": format_bytes(total_storage or 512 * 1024**3),
             "usedStorageFormatted": format_bytes(used_storage or 120 * 1024**3),
             "availableStorageFormatted": format_bytes((total_storage - used_storage) or 392 * 1024**3),
             "overallUsagePercent": round((used_storage / total_storage * 100), 1) if total_storage else 25.0,
-            "nvmeTempCelsius": 42.0,
             "partitions": partitions,
         },
         "system": {
@@ -503,85 +461,22 @@ async def get_system_metrics():
         }
     }
 
+@app.get("/api/system/metrics")
+async def get_system_metrics():
     return {
         "success": True,
-        "metrics": metrics,
+        "metrics": build_system_metrics(),
         "history": metrics_history,
     }
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 5. /api/schedules (Schedules CRUD)
+# Authentication Endpoints
 # ═══════════════════════════════════════════════════════════════════════════
-def load_schedules() -> List[Dict[str, Any]]:
-    if os.path.exists(SCHEDULES_FILE):
-        try:
-            with open(SCHEDULES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return []
-
-def save_schedules(data: List[Dict[str, Any]]):
-    with open(SCHEDULES_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-@app.get("/api/schedules")
-async def get_schedules():
-    return {"success": True, "schedules": load_schedules()}
-
-@app.post("/api/schedules")
-async def post_schedules(req: Request):
-    body = await req.json()
-    action = body.get("action")
-    schedules = load_schedules()
-
-    if action == "add" and "schedule" in body:
-        new_item = body["schedule"]
-        if "id" not in new_item:
-            new_item["id"] = f"sched-{int(time.time()*1000)}"
-        schedules.append(new_item)
-        save_schedules(schedules)
-        return {"success": True, "schedule": new_item, "schedules": schedules}
-
-    elif action == "update" and "id" in body and "updates" in body:
-        target_id = body["id"]
-        updated_item = None
-        for i, s in enumerate(schedules):
-            if s.get("id") == target_id:
-                schedules[i].update(body["updates"])
-                updated_item = schedules[i]
-                break
-        save_schedules(schedules)
-        return {"success": True, "schedule": updated_item, "schedules": schedules}
-
-    elif action == "delete" and "id" in body:
-        target_id = body["id"]
-        schedules = [s for s in schedules if s.get("id") != target_id]
-        save_schedules(schedules)
-        return {"success": True, "schedules": schedules}
-
-    elif action == "toggle" and "id" in body:
-        target_id = body["id"]
-        toggled_item = None
-        for s in schedules:
-            if s.get("id") == target_id:
-                s["enabled"] = not s.get("enabled", False)
-                toggled_item = s
-                break
-        save_schedules(schedules)
-        return {"success": True, "schedule": toggled_item, "schedules": schedules}
-
-    return {"success": False, "message": "Hành động không hợp lệ"}
-
-
-# ═══════════════════════════════════════════════════════════════════════════
-# 6. /api/auth (Session Management)
-# ═══════════════════════════════════════════════════════════════════════════
-MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "huhgoj-vikjyx-Dezxi1")
-
 @app.get("/api/auth/me")
-async def auth_me():
+async def auth_me(request: Request):
+    if not is_authenticated(request):
+        raise HTTPException(status_code=401, detail="Chưa xác thực")
     return {
         "success": True,
         "user": {
@@ -630,4 +525,4 @@ async def auth_logout(response: Response):
 # ═══════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
+    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="info")
