@@ -12,6 +12,9 @@ import sys
 import os
 import json
 import time
+import glob
+import select
+import termios
 import asyncio
 import ipaddress
 from datetime import datetime
@@ -90,20 +93,254 @@ last_esp_scan_at = 0.0
 # Active WebSocket connections
 active_websockets: Set[WebSocket] = set()
 
+# ═══════════════════════════════════════════════════════════════════════════
+# TTP223 Touch Sensor Test State & Logs (ESP32-C3 Mini - GPIO 2)
+# ═══════════════════════════════════════════════════════════════════════════
+TTP223_SERIAL_PORTS = ["/dev/ttyACM0", "/dev/ttyUSB0"]
+ttp223_state: Dict[str, Any] = {
+    "connected": False,
+    "serial_connected": False,
+    "wifi_connected": False,
+    "source": "none",
+    "device": "ESP32-C3-TEST",
+    "pin": 2,
+    "raw_level": 0,
+    "is_on": False,
+    "ab_mode": "00",  # 00: No-lock High, 01: Self-lock High, 10: No-lock Low, 11: Self-lock Low
+    "led": False,
+    "touch_count": 0,
+    "last_event": "Chưa có sự kiện",
+    "last_updated": None,
+    "ip": None,
+    "ssid": None,
+    "rssi": None,
+    "uptime_ms": 0,
+}
+ttp223_logs: List[Dict[str, Any]] = []
+_ttp223_seen_keys: List[str] = []
+_serial_cmd_queue: Optional[asyncio.Queue] = None
+_ws_broadcast_lock: Optional[asyncio.Lock] = None
+
+
+def compute_ttp223_is_on(level: int, ab_mode: str) -> bool:
+    active_low = ab_mode in ("10", "11")
+    return (level == 0) if active_low else (level == 1)
+
+
+async def broadcast_ws_now():
+    """Push current state immediately to all connected WebSocket clients."""
+    if not active_websockets:
+        return
+    payload = json.dumps({
+        "esp": esp_cache,
+        "system": build_system_metrics(),
+        "ttp223": ttp223_state,
+        "ttp223_logs": ttp223_logs[:60],
+    })
+    dead_sockets = set()
+    for ws in list(active_websockets):
+        try:
+            await ws.send_text(payload)
+        except Exception:
+            dead_sockets.add(ws)
+    for ws in dead_sockets:
+        active_websockets.discard(ws)
+
+
+async def handle_ttp223_payload(data: Dict[str, Any], source: str):
+    """Process incoming TTP223 telemetry/event from USB Serial or Wi-Fi HTTP."""
+    global ttp223_state, ttp223_logs, _ttp223_seen_keys
+
+    msg_type = str(data.get("type", "ttp223_event"))
+    level = int(data.get("level", 0))
+    pin = int(data.get("pin", 2))
+    seq = int(data.get("seq", 0))
+    edge = str(data.get("edge", "STATUS")).upper()
+    uptime_ms = int(data.get("uptime_ms", 0))
+    device = str(data.get("device", "ESP32-C3-TEST"))
+
+    ab_mode = ttp223_state.get("ab_mode", "00")
+    is_on = compute_ttp223_is_on(level, ab_mode)
+    now_str = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+    ttp223_state["connected"] = True
+    ttp223_state["source"] = source
+    if source == "USB Serial":
+        ttp223_state["serial_connected"] = True
+    elif source == "Wi-Fi":
+        ttp223_state["wifi_connected"] = True
+    ttp223_state["device"] = device
+    ttp223_state["pin"] = pin
+    ttp223_state["raw_level"] = level
+    ttp223_state["is_on"] = is_on
+    ttp223_state["led"] = bool(data.get("led", ttp223_state["led"]))
+    if data.get("ip") and data.get("ip") != "disconnected":
+        ttp223_state["ip"] = data.get("ip")
+        ttp223_state["wifi_connected"] = True
+    if data.get("ssid") and data.get("ssid") != "none":
+        ttp223_state["ssid"] = data.get("ssid")
+    if data.get("rssi"):
+        ttp223_state["rssi"] = data.get("rssi")
+    ttp223_state["uptime_ms"] = uptime_ms
+    ttp223_state["last_updated"] = now_str
+
+    is_edge_event = (msg_type == "ttp223_event") or (edge in ("RISING", "FALLING"))
+    if is_edge_event:
+        dedup_key = f"{device}:{seq}:{edge}:{uptime_ms}"
+        if dedup_key in _ttp223_seen_keys:
+            await broadcast_ws_now()
+            return
+        _ttp223_seen_keys.append(dedup_key)
+        if len(_ttp223_seen_keys) > 400:
+            _ttp223_seen_keys = _ttp223_seen_keys[-200:]
+
+        # Count activation touches
+        if ab_mode in ("01", "11") or is_on:
+            ttp223_state["touch_count"] += 1
+
+        state_label = "BẬT (ON)" if is_on else "TẮT (OFF)"
+        ttp223_state["last_event"] = f"{state_label} • {now_str}"
+
+        log_entry = {
+            "id": f"{int(time.time() * 1000)}_{seq}",
+            "time": now_str,
+            "pin": pin,
+            "level": level,
+            "level_label": "HIGH (3.3V)" if level == 1 else "LOW (0V)",
+            "state": is_on,
+            "state_label": state_label,
+            "edge": edge,
+            "source": source,
+            "ab_mode": ab_mode,
+            "seq": seq,
+        }
+        ttp223_logs.insert(0, log_entry)
+        if len(ttp223_logs) > 200:
+            del ttp223_logs[200:]
+
+    await broadcast_ws_now()
+
+
+def _configure_serial_fd(fd: int):
+    """Configure raw 115200 8N1 mode on a Linux serial file descriptor."""
+    attrs = termios.tcgetattr(fd)
+    attrs[0] = 0  # iflag
+    attrs[1] = 0  # oflag
+    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL  # cflag
+    attrs[3] = 0  # lflag
+    attrs[4] = termios.B115200
+    attrs[5] = termios.B115200
+    attrs[6][termios.VMIN] = 0
+    attrs[6][termios.VTIME] = 0
+    termios.tcsetattr(fd, termios.TCSANOW, attrs)
+
+
+async def serial_ttp223_loop():
+    """Continuously listen to ESP32-C3 USB Serial for instant TTP223 touch events."""
+    global _serial_cmd_queue
+    if _serial_cmd_queue is None:
+        _serial_cmd_queue = asyncio.Queue()
+
+    fd = None
+    buf = ""
+    active_port = None
+
+    while True:
+        if fd is None:
+            found_port = None
+            for p in TTP223_SERIAL_PORTS + sorted(glob.glob("/dev/ttyACM*")):
+                if os.path.exists(p):
+                    found_port = p
+                    break
+            if found_port:
+                try:
+                    fd = os.open(found_port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                    _configure_serial_fd(fd)
+                    active_port = found_port
+                    buf = ""
+                    ttp223_state["serial_connected"] = True
+                    ttp223_state["connected"] = True
+                    # Request initial status & configure host push URL if possible
+                    os.write(fd, b"STATUS\n")
+                except Exception:
+                    if fd is not None:
+                        try:
+                            os.close(fd)
+                        except Exception:
+                            pass
+                        fd = None
+                    await asyncio.sleep(1.5)
+                    continue
+            else:
+                if ttp223_state["serial_connected"]:
+                    ttp223_state["serial_connected"] = False
+                    if not ttp223_state["wifi_connected"]:
+                        ttp223_state["connected"] = False
+                    await broadcast_ws_now()
+                await asyncio.sleep(1.5)
+                continue
+
+        # Flush any queued outbound serial commands
+        while _serial_cmd_queue and not _serial_cmd_queue.empty():
+            try:
+                cmd = _serial_cmd_queue.get_nowait()
+                os.write(fd, (cmd.strip() + "\n").encode("utf-8"))
+            except Exception:
+                break
+
+        # Non-blocking read
+        try:
+            rlist, _, _ = select.select([fd], [], [], 0.02)
+            if rlist:
+                chunk = os.read(fd, 4096)
+                if not chunk:
+                    raise OSError("Serial EOF")
+                buf += chunk.decode("utf-8", errors="replace")
+                while "\n" in buf:
+                    line, buf = buf.split("\n", 1)
+                    line = line.strip()
+                    if line.startswith("{") and line.endswith("}"):
+                        try:
+                            parsed = json.loads(line)
+                            if parsed.get("device") == "ESP32-C3-TEST" or str(parsed.get("type", "")).startswith("ttp223"):
+                                await handle_ttp223_payload(parsed, "USB Serial")
+                        except json.JSONDecodeError:
+                            pass
+        except BlockingIOError:
+            pass
+        except Exception:
+            try:
+                os.close(fd)
+            except Exception:
+                pass
+            fd = None
+            active_port = None
+            ttp223_state["serial_connected"] = False
+            if not ttp223_state["wifi_connected"]:
+                ttp223_state["connected"] = False
+            await broadcast_ws_now()
+            await asyncio.sleep(1.0)
+            continue
+
+        await asyncio.sleep(0.03)
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Lifespan
 # ═══════════════════════════════════════════════════════════════════════════
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global http_client
+    global http_client, _serial_cmd_queue
+    _serial_cmd_queue = asyncio.Queue()
     http_client = httpx.AsyncClient(timeout=3.0)
     sync_task = asyncio.create_task(background_sync_loop())
     ws_task = asyncio.create_task(websocket_broadcast_loop())
+    serial_task = asyncio.create_task(serial_ttp223_loop())
     print(f"\n[JERRY'S HOME] 100% Python Hub đã khởi động tại http://localhost:{PORT}")
     yield
     sync_task.cancel()
     ws_task.cancel()
+    serial_task.cancel()
     if http_client:
         await http_client.aclose()
 
@@ -181,7 +418,7 @@ def is_authenticated(request: Request) -> bool:
 async def serve_index(request: Request):
     if not is_authenticated(request):
         return RedirectResponse(url="/login")
-    return templates.TemplateResponse(request=request, name="index.html", context={"esp": esp_cache})
+    return templates.TemplateResponse(request=request, name="index.html", context={"esp": esp_cache, "ttp223": ttp223_state})
 
 @app.api_route("/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def serve_login(request: Request):
@@ -320,19 +557,7 @@ async def background_sync_loop():
 async def websocket_broadcast_loop():
     """Broadcast state to all open WebSockets every 2 seconds"""
     while True:
-        if active_websockets:
-            payload = json.dumps({
-                "esp": esp_cache,
-                "system": build_system_metrics()
-            })
-            dead_sockets = set()
-            for ws in active_websockets:
-                try:
-                    await ws.send_text(payload)
-                except Exception:
-                    dead_sockets.add(ws)
-            for ws in dead_sockets:
-                active_websockets.discard(ws)
+        await broadcast_ws_now()
         await asyncio.sleep(2)
 
 
@@ -344,7 +569,9 @@ async def websocket_endpoint(websocket: WebSocket):
         # Send instant initial state
         initial_payload = json.dumps({
             "esp": esp_cache,
-            "system": build_system_metrics()
+            "system": build_system_metrics(),
+            "ttp223": ttp223_state,
+            "ttp223_logs": ttp223_logs[:60],
         })
         await websocket.send_text(initial_payload)
         while True:
@@ -451,6 +678,74 @@ async def set_esp_ip_endpoint(body: SetIpBody):
     ESP32_IP = new_ip
     esp_cache["ip"] = new_ip
     return {"success": True, "message": f"Đã cập nhật IP ESP32 sang {new_ip}", "ip": new_ip}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# TTP223 Test APIs (ESP32-C3 Mini - GPIO 2)
+# ═══════════════════════════════════════════════════════════════════════════
+class Ttp223ConfigBody(BaseModel):
+    action: str = "set_ab_mode"
+    ab_mode: Optional[str] = None
+    command: Optional[str] = None
+
+
+@app.get("/api/test/ttp223")
+async def get_ttp223_test():
+    return {
+        "success": True,
+        "state": ttp223_state,
+        "logs": ttp223_logs[:100],
+    }
+
+
+@app.post("/api/test/ttp223/event")
+async def post_ttp223_event(request: Request):
+    try:
+        data = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+    data.setdefault("type", "ttp223_event")
+    await handle_ttp223_payload(data, "Wi-Fi")
+    return {"success": True, "state": ttp223_state}
+
+
+@app.post("/api/test/ttp223/config")
+async def post_ttp223_config(body: Ttp223ConfigBody):
+    action = body.action.lower()
+    if action == "set_ab_mode" and body.ab_mode in ("00", "01", "10", "11"):
+        ttp223_state["ab_mode"] = body.ab_mode
+        ttp223_state["is_on"] = compute_ttp223_is_on(ttp223_state["raw_level"], body.ab_mode)
+        await broadcast_ws_now()
+        return {"success": True, "state": ttp223_state, "logs": ttp223_logs[:100]}
+    elif action == "clear_logs":
+        ttp223_logs.clear()
+        ttp223_state["touch_count"] = 0
+        ttp223_state["last_event"] = "Đã xóa log"
+        await broadcast_ws_now()
+        return {"success": True, "state": ttp223_state, "logs": []}
+    elif action == "serial_cmd" and body.command:
+        sent_via = None
+        if ttp223_state.get("serial_connected") and _serial_cmd_queue is not None:
+            await _serial_cmd_queue.put(body.command)
+            sent_via = "USB Serial"
+        elif ttp223_state.get("ip") and http_client:
+            cmd = body.command.strip().upper()
+            try:
+                if cmd == "PING" or cmd == "STATUS":
+                    r = await http_client.get(f"http://{ttp223_state['ip']}/api/status", timeout=2.0)
+                    if r.status_code == 200:
+                        await handle_ttp223_payload(r.json(), "Wi-Fi")
+                        sent_via = "Wi-Fi"
+                elif cmd.startswith("LED"):
+                    act = cmd.replace("LED", "").strip() or "TOGGLE"
+                    r = await http_client.get(f"http://{ttp223_state['ip']}/api/led", params={"action": act}, timeout=2.0)
+                    if r.status_code == 200:
+                        await handle_ttp223_payload(r.json(), "Wi-Fi")
+                        sent_via = "Wi-Fi"
+            except Exception:
+                pass
+        return {"success": sent_via is not None, "via": sent_via, "state": ttp223_state, "logs": ttp223_logs[:100]}
+    raise HTTPException(status_code=400, detail="Hành động không hợp lệ")
 
 
 # ═══════════════════════════════════════════════════════════════════════════

@@ -569,6 +569,13 @@
           </div>
           <span>Server Host</span>
         </button>
+
+        <button class="nav-btn" onclick="switchView('test')" id="nav-test">
+          <div class="nav-btn-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"></path><path d="M10 9V3"></path><path d="M14 9V3"></path><path d="M10 9l-4.5 7.5A3 3 0 0 0 8.1 21h7.8a3 3 0 0 0 2.6-4.5L14 9"></path><path d="M7 16h10"></path></svg>
+          </div>
+          <span>Test</span>
+        </button>
       </nav>
 
       <!-- Sidebar footer with profile -->
@@ -892,6 +899,103 @@
           </div>
         </div>
       </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <!-- VIEW 4: TEST (TTP223 GPIO 2 MONITOR & LOG) -->
+      <!-- ═══════════════════════════════════════════════════════════════════════ -->
+      <section id="view-test" class="view-section">
+        <div class="device-grid" style="margin-bottom: 1.5rem;">
+          <!-- Card 1: TTP223 Live Status -->
+          <div id="card-ttp223" class="device-card">
+            <div class="device-card-header">
+              <div id="ttp223-icon-box" class="device-icon-box auto">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>
+              </div>
+              <span id="ttp223-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
+            </div>
+            <h3 class="device-name" style="margin-bottom: 1rem;">Cảm Biến Chạm TTP223 (GPIO 2)</h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div class="dht-box">
+                <div>
+                  <div style="font-size: 0.75rem; color: #94a3b8;">Tín hiệu GPIO 2</div>
+                  <div id="ttp223-raw-level" style="font-size: 1.15rem; font-weight: 700; font-family: var(--font-mono); color: #38bdf8;">LOW (0)</div>
+                </div>
+              </div>
+              <div class="dht-box">
+                <div>
+                  <div style="font-size: 0.75rem; color: #94a3b8;">Số lần chạm</div>
+                  <div id="ttp223-touch-count" style="font-size: 1.15rem; font-weight: 700; font-family: var(--font-mono); color: #34d399;">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 0.9rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #94a3b8;">
+              <span id="ttp223-conn-info">Chưa kết nối ESP32 Test</span>
+              <span id="ttp223-last-time" style="font-family: var(--font-mono);">--</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem;">
+              <button onclick="sendTtp223Command('PING')" class="btn-toggle-switch" style="margin-top: 0;">
+                Đọc GPIO 2
+              </button>
+              <button onclick="sendTtp223Command('LED TOGGLE')" class="btn-toggle-switch" style="margin-top: 0; background: rgba(56, 189, 248, 0.14); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);">
+                Test LED GPIO 8
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 2: Chế độ Jumper AB của TTP223 -->
+          <div class="device-card">
+            <div class="device-card-header">
+              <div class="device-icon-box" style="color: #38bdf8;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              </div>
+              <span id="ttp223-mode-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 8px; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">AB = 00</span>
+            </div>
+            <h3 class="device-name" style="margin-bottom: 1rem;">Chế Độ Kích Hoạt TTP223 (AB)</h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+              <button id="ab-btn-00" onclick="setTtp223AbMode('00')" class="btn-toggle-switch" style="margin-top: 0; flex-direction: column; padding: 0.75rem 0.6rem; gap: 0.2rem;">
+                <span style="font-weight: 700;">AB = 00</span>
+                <span style="font-size: 0.72rem; opacity: 0.85;">Không khóa • Mức cao</span>
+              </button>
+              <button id="ab-btn-01" onclick="setTtp223AbMode('01')" class="btn-toggle-switch" style="margin-top: 0; flex-direction: column; padding: 0.75rem 0.6rem; gap: 0.2rem;">
+                <span style="font-weight: 700;">AB = 01</span>
+                <span style="font-size: 0.72rem; opacity: 0.85;">Tự khóa • Mức cao</span>
+              </button>
+              <button id="ab-btn-10" onclick="setTtp223AbMode('10')" class="btn-toggle-switch" style="margin-top: 0; flex-direction: column; padding: 0.75rem 0.6rem; gap: 0.2rem;">
+                <span style="font-weight: 700;">AB = 10</span>
+                <span style="font-size: 0.72rem; opacity: 0.85;">Không khóa • Mức thấp</span>
+              </button>
+              <button id="ab-btn-11" onclick="setTtp223AbMode('11')" class="btn-toggle-switch" style="margin-top: 0; flex-direction: column; padding: 0.75rem 0.6rem; gap: 0.2rem;">
+                <span style="font-weight: 700;">AB = 11</span>
+                <span style="font-size: 0.72rem; opacity: 0.85;">Tự khóa • Mức thấp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log Nhận Bật / Tắt TTP223 -->
+        <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-glass); border-radius: 18px; padding: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0;">Log Nhận Bật / Tắt TTP223</h3>
+              <span id="ttp223-log-count" style="font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-family: var(--font-mono);">0 sự kiện</span>
+            </div>
+            <button onclick="clearTtp223Logs()" style="background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+              Xóa Log
+            </button>
+          </div>
+
+          <div id="ttp223-log-list" style="max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.84rem;">
+            <div style="padding: 2rem; text-align: center; color: #64748b; background: rgba(15, 23, 42, 0.5); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.08);">
+              Chưa có sự kiện bật/tắt. Chạm vào cảm biến TTP223 (GPIO 2) để ghi nhận log thời gian thực...
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Mobile Bottom Navigation Bar -->
@@ -907,6 +1011,10 @@
       <button class="mobile-nav-btn" onclick="switchView('system')" id="mob-system">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
         <span style="font-size: 0.72rem; margin-top: 2px;">Server</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="switchView('test')" id="mob-test">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"></path><path d="M10 9V3"></path><path d="M14 9V3"></path><path d="M10 9l-4.5 7.5A3 3 0 0 0 8.1 21h7.8a3 3 0 0 0 2.6-4.5L14 9"></path></svg>
+        <span style="font-size: 0.72rem; margin-top: 2px;">Test</span>
       </button>
     </nav>
   </div>
@@ -1068,7 +1176,8 @@
       const titles = {
         overview: 'Chung',
         esp32: 'ESP32 Smart Hub',
-        system: 'Theo Dõi Server'
+        system: 'Theo Dõi Server',
+        test: 'Test'
       };
       document.getElementById('page-title').textContent = titles[viewName] || 'Jerry\'s Home';
       playBeep(480, 'sine', 0.03);
@@ -1244,6 +1353,162 @@
       document.getElementById('sys-uptime').textContent = sys.uptimeFormatted;
     }
 
+    let lastTtp223SeqKey = null;
+
+    function updateTtp223UI(state, logs) {
+      if (!state) return;
+      const card = document.getElementById('card-ttp223');
+      const badge = document.getElementById('ttp223-badge');
+      const rawEl = document.getElementById('ttp223-raw-level');
+      const countEl = document.getElementById('ttp223-touch-count');
+      const connEl = document.getElementById('ttp223-conn-info');
+      const timeEl = document.getElementById('ttp223-last-time');
+      const modeBadge = document.getElementById('ttp223-mode-badge');
+
+      if (state.is_on) {
+        if (card) card.classList.add('active-device');
+        if (badge) {
+          badge.textContent = 'ĐANG BẬT (ON)';
+          badge.style.background = 'rgba(16, 185, 129, 0.2)';
+          badge.style.color = '#10b981';
+        }
+      } else {
+        if (card) card.classList.remove('active-device');
+        if (badge) {
+          badge.textContent = 'ĐÃ TẮT (OFF)';
+          badge.style.background = 'rgba(255,255,255,0.08)';
+          badge.style.color = '#94a3b8';
+        }
+      }
+
+      if (rawEl) {
+        rawEl.textContent = state.raw_level === 1 ? 'HIGH (1)' : 'LOW (0)';
+        rawEl.style.color = state.raw_level === 1 ? '#38bdf8' : '#94a3b8';
+      }
+      if (countEl) {
+        countEl.textContent = state.touch_count ?? 0;
+      }
+
+      if (connEl) {
+        const parts = [];
+        if (state.serial_connected) parts.push('USB Serial');
+        if (state.wifi_connected && state.ip) parts.push('Wi-Fi (' + state.ip + ')');
+        connEl.textContent = parts.length ? ('Kết nối: ' + parts.join(' + ')) : 'Đang chờ ESP32 Test...';
+        connEl.style.color = parts.length ? '#34d399' : '#94a3b8';
+      }
+      if (timeEl) {
+        timeEl.textContent = state.last_updated || '--';
+      }
+
+      const mode = state.ab_mode || '00';
+      if (modeBadge) modeBadge.textContent = 'AB = ' + mode;
+      ['00', '01', '10', '11'].forEach(m => {
+        const btn = document.getElementById('ab-btn-' + m);
+        if (!btn) return;
+        if (m === mode) {
+          btn.style.background = 'linear-gradient(135deg, #0284c7, #38bdf8)';
+          btn.style.color = '#ffffff';
+          btn.style.borderColor = 'transparent';
+        } else {
+          btn.style.background = 'rgba(14, 20, 34, 0.6)';
+          btn.style.color = '#94a3b8';
+          btn.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+        }
+      });
+
+      if (Array.isArray(logs)) {
+        const logCountEl = document.getElementById('ttp223-log-count');
+        const listEl = document.getElementById('ttp223-log-list');
+        if (logCountEl) logCountEl.textContent = logs.length + ' sự kiện';
+        if (listEl) {
+          if (logs.length === 0) {
+            listEl.innerHTML = '<div style="padding: 2rem; text-align: center; color: #64748b; background: rgba(15, 23, 42, 0.5); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.08);">Chưa có sự kiện bật/tắt. Chạm vào cảm biến TTP223 (GPIO 2) để ghi nhận log thời gian thực...</div>';
+          } else {
+            const topId = logs[0].id;
+            if (lastTtp223SeqKey && lastTtp223SeqKey !== topId) {
+              playPowerSound(Boolean(logs[0].state));
+            }
+            lastTtp223SeqKey = topId;
+
+            listEl.innerHTML = logs.map(item => {
+              const isOn = Boolean(item.state);
+              const badgeBg = isOn ? 'rgba(16, 185, 129, 0.18)' : 'rgba(148, 163, 184, 0.14)';
+              const badgeColor = isOn ? '#34d399' : '#94a3b8';
+              const borderLeft = isOn ? '#10b981' : '#475569';
+              return `<div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1rem; border-radius: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid ${borderLeft};">
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                  <span style="color: #64748b;">[${item.time}]</span>
+                  <span style="padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: 700; font-size: 0.78rem; background: ${badgeBg}; color: ${badgeColor};">${item.state_label}</span>
+                  <span style="color: #e2e8f0;">GPIO ${item.pin} → <strong style="color: ${item.level === 1 ? '#38bdf8' : '#cbd5e1'};">${item.level_label}</strong></span>
+                  <span style="color: #64748b; font-size: 0.76rem;">(${item.edge})</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: #94a3b8;">
+                  <span style="padding: 0.15rem 0.5rem; border-radius: 6px; background: rgba(56, 189, 248, 0.1); color: #38bdf8;">${item.source}</span>
+                  <span>#${item.seq}</span>
+                </div>
+              </div>`;
+            }).join('');
+          }
+        }
+      }
+    }
+
+    async function fetchTtp223() {
+      try {
+        const res = await fetch('/api/test/ttp223');
+        const json = await res.json();
+        if (json.success) {
+          updateTtp223UI(json.state, json.logs);
+        }
+      } catch (e) {}
+    }
+
+    async function setTtp223AbMode(mode) {
+      playBeep(520, 'sine', 0.04);
+      try {
+        const res = await fetch('/api/test/ttp223/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'set_ab_mode', ab_mode: mode })
+        });
+        const json = await res.json();
+        if (json.success) {
+          updateTtp223UI(json.state, json.logs);
+        }
+      } catch (e) {}
+    }
+
+    async function clearTtp223Logs() {
+      playBeep(400, 'sine', 0.04);
+      try {
+        const res = await fetch('/api/test/ttp223/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'clear_logs' })
+        });
+        const json = await res.json();
+        if (json.success) {
+          lastTtp223SeqKey = null;
+          updateTtp223UI(json.state, json.logs);
+        }
+      } catch (e) {}
+    }
+
+    async function sendTtp223Command(cmd) {
+      playBeep(560, 'sine', 0.04);
+      try {
+        const res = await fetch('/api/test/ttp223/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'serial_cmd', command: cmd })
+        });
+        const json = await res.json();
+        if (json.state) {
+          updateTtp223UI(json.state, json.logs);
+        }
+      } catch (e) {}
+    }
+
     async function sendEspCommand(action) {
       playBeep(520, 'sine', 0.05);
       try {
@@ -1366,6 +1631,7 @@
             const msg = JSON.parse(event.data);
             if (msg.esp) updateEspUI(msg.esp);
             if (msg.system) updateSystemUI(msg.system);
+            if (msg.ttp223) updateTtp223UI(msg.ttp223, msg.ttp223_logs);
           } catch (e) {}
         };
         ws.onclose = () => {
@@ -1381,9 +1647,11 @@
 
     fetchEsp();
     fetchSystem();
+    fetchTtp223();
     initWebSocket();
     setInterval(fetchEsp, 4000);
     setInterval(fetchSystem, 3000);
+    setInterval(fetchTtp223, 4000);
   </script>
 </body>
 </html>
