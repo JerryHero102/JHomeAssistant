@@ -13,6 +13,7 @@ import os
 import json
 import time
 import asyncio
+import ipaddress
 from datetime import datetime
 from typing import Optional, Dict, Any, List, Set
 from contextlib import asynccontextmanager
@@ -52,6 +53,9 @@ def save_esp_ip_to_file(ip: str):
 
 ESP32_IP = get_esp_ip()
 ESP32_API_KEY = "jerry-hub-secure-2026"
+ESP_SCAN_RETRY_SECONDS = 20
+ESP_SCAN_CONCURRENCY = 32
+ESP_SCAN_TIMEOUT_SECONDS = 0.5
 MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "kevqeg-bakTeq-4mubwi$&!#")
 PORT = int(os.getenv("PORT", "3000"))
 
@@ -80,6 +84,8 @@ metrics_history: List[Dict[str, Any]] = []
 
 # Persistent HTTP client for ESP32
 http_client: Optional[httpx.AsyncClient] = None
+esp_scan_lock = asyncio.Lock()
+last_esp_scan_at = 0.0
 
 # Active WebSocket connections
 active_websockets: Set[WebSocket] = set()
@@ -187,26 +193,106 @@ async def serve_login(request: Request):
 # ═══════════════════════════════════════════════════════════════════════════
 # Background Hardware Sync & WebSocket Broadcast
 # ═══════════════════════════════════════════════════════════════════════════
+def is_relay_status(data: Any) -> bool:
+    return (
+        isinstance(data, dict)
+        and data.get("chip") == "ESP32-C3"
+        and isinstance(data.get("relay1"), bool)
+        and isinstance(data.get("relay2"), bool)
+        and isinstance(data.get("auto_fan"), bool)
+    )
+
+
+async def fetch_esp_status(ip: str, timeout: float = 2.0) -> Optional[Dict[str, Any]]:
+    if not http_client:
+        return None
+
+    try:
+        response = await http_client.get(
+            f"http://{ip}/api/status",
+            params={"key": ESP32_API_KEY},
+            timeout=timeout,
+        )
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        return data if is_relay_status(data) else None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+async def discover_esp() -> Optional[tuple[str, Dict[str, Any]]]:
+    """Find the relay ESP32 again when its DHCP address changes."""
+    global ESP32_IP, last_esp_scan_at
+
+    async with esp_scan_lock:
+        now = time.monotonic()
+        if now - last_esp_scan_at < ESP_SCAN_RETRY_SECONDS:
+            return None
+        last_esp_scan_at = now
+
+        try:
+            current_ip = ipaddress.ip_address(get_esp_ip())
+            if not isinstance(current_ip, ipaddress.IPv4Address):
+                return None
+            network = ipaddress.ip_network(f"{current_ip}/24", strict=False)
+        except ValueError:
+            return None
+
+        semaphore = asyncio.Semaphore(ESP_SCAN_CONCURRENCY)
+
+        async def probe(ip: str) -> Optional[tuple[str, Dict[str, Any]]]:
+            async with semaphore:
+                status = await fetch_esp_status(ip, ESP_SCAN_TIMEOUT_SECONDS)
+                return (ip, status) if status is not None else None
+
+        candidates = [
+            str(ip) for ip in network.hosts()
+            if ip != current_ip
+        ]
+        probes = [asyncio.create_task(probe(ip)) for ip in candidates]
+        try:
+            for completed in asyncio.as_completed(probes):
+                result = await completed
+                if result is None:
+                    continue
+                found_ip, status = result
+                save_esp_ip_to_file(found_ip)
+                ESP32_IP = found_ip
+                print(f"[ESP32] Relay hub rediscovered at {found_ip}")
+                return found_ip, status
+        finally:
+            for task in probes:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*probes, return_exceptions=True)
+
+    return None
+
+
+async def get_esp_status() -> tuple[str, Optional[Dict[str, Any]]]:
+    """Read the configured relay, falling back to LAN discovery if it moved."""
+    target_ip = get_esp_ip()
+    status = await fetch_esp_status(target_ip)
+    if status is not None:
+        return target_ip, status
+
+    discovered = await discover_esp()
+    if discovered is not None:
+        return discovered
+    return target_ip, None
+
+
 async def background_sync_loop():
     """Poll ESP32 hardware states periodically without blocking"""
     global esp_cache
     while True:
-        target_ip = get_esp_ip()
-        try:
-            if http_client:
-                r = await http_client.get(
-                    f"http://{target_ip}/api/status",
-                    params={"key": ESP32_API_KEY},
-                    timeout=2.0
-                )
-                if r.status_code == 200:
-                    esp_data = r.json()
-                    esp_cache.update(esp_data)
-                    esp_cache["online"] = True
-                    esp_cache["ip"] = target_ip
-                else:
-                    esp_cache["online"] = False
-        except Exception:
+        target_ip, esp_data = await get_esp_status()
+        if esp_data is not None:
+            esp_cache.update(esp_data)
+            esp_cache["online"] = True
+            esp_cache["ip"] = target_ip
+        else:
             esp_cache["online"] = False
 
         # Collect Host System Metrics
@@ -276,20 +362,13 @@ async def websocket_endpoint(websocket: WebSocket):
 @app.get("/api/esp")
 async def get_esp():
     global esp_cache
-    target_ip = get_esp_ip()
-    try:
-        if http_client:
-            r = await http_client.get(
-                f"http://{target_ip}/api/status",
-                params={"key": ESP32_API_KEY},
-                timeout=2.0
-            )
-            if r.status_code == 200:
-                esp_cache.update(r.json())
-                esp_cache["online"] = True
-                esp_cache["ip"] = target_ip
-    except Exception:
-        pass
+    target_ip, esp_data = await get_esp_status()
+    if esp_data is not None:
+        esp_cache.update(esp_data)
+        esp_cache["online"] = True
+        esp_cache["ip"] = target_ip
+    else:
+        esp_cache["online"] = False
     return {"success": True, "data": esp_cache}
 
 
@@ -301,7 +380,7 @@ class EspBody(BaseModel):
 @app.post("/api/esp")
 async def post_esp(body: EspBody):
     global esp_cache
-    target_ip = get_esp_ip()
+    target_ip, current_status = await get_esp_status()
     action = (body.action or "STATUS").upper()
     endpoint = f"http://{target_ip}/api/status"
     params = {"key": ESP32_API_KEY}
@@ -326,6 +405,15 @@ async def post_esp(body: EspBody):
 
     try:
         if http_client:
+            if action == "STATUS" and current_status is not None:
+                esp_cache.update(current_status)
+                esp_cache["online"] = True
+                esp_cache["ip"] = target_ip
+                return {
+                    "success": True,
+                    "message": "Đã đọc trạng thái ESP32.",
+                    "data": esp_cache,
+                }
             r = await http_client.get(endpoint, params=params, timeout=2.5)
             if r.status_code == 200:
                 esp_cache.update(r.json())
@@ -352,7 +440,12 @@ class SetIpBody(BaseModel):
 async def set_esp_ip_endpoint(body: SetIpBody):
     global ESP32_IP
     new_ip = body.ip.strip()
-    if not new_ip:
+    try:
+        parsed_ip = ipaddress.ip_address(new_ip)
+        if not isinstance(parsed_ip, ipaddress.IPv4Address):
+            raise ValueError("ESP32 requires an IPv4 address")
+        new_ip = str(parsed_ip)
+    except ValueError:
         raise HTTPException(status_code=400, detail="IP không hợp lệ")
     save_esp_ip_to_file(new_ip)
     ESP32_IP = new_ip

@@ -52,5 +52,15 @@ HomeAssistantProject/
 ├── scripts/
 │   ├── esp_bridge.py      # UART Serial fallback bridge cho ESP32-C3
 │   └── requirements.txt   # Danh sách thư viện Python
-└── .esp_ip                # File lưu địa chỉ IP hiện tại của ESP32 (mặc định 192.168.1.43)
+└── .esp_ip                 # IP gần nhất của ESP32; backend tự quét lại subnet /24 nếu DHCP đổi IP
 ```
+
+### Tự tìm lại ESP32 khi router cấp IP mới
+
+Backend kiểm tra ESP32 tại IP gần nhất trong `.esp_ip`. Nếu thiết bị không phản hồi,
+backend tự quét subnet `/24` hiện tại, nhận diện hub qua trạng thái relay và tự lưu IP
+mới tìm được. Quá trình dò lại được giới hạn tần suất để tránh quét mạng liên tục.
+
+Để kết nối ổn định nhất sau khi mất điện, nên tạo **DHCP reservation / Address
+Reservation** trong router cho MAC address của ESP32. Khi đó router luôn cấp cùng một
+IP; cơ chế tự quét vẫn là phương án dự phòng nếu IP thay đổi.
