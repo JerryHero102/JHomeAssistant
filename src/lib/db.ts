@@ -46,7 +46,7 @@ export async function initDb() {
       const res = await client.query('SELECT id FROM users LIMIT 1');
       if (res.rows.length === 0) {
         const defaultEmail = 'jerrykhanh707@gmail.com';
-        const defaultPassword = 'huhgoj-vikjyx-Dezxi1';
+        const defaultPassword = 'kevqeg-bakTeq-4mubwi$&!#';
 
         const emailHash = hashEmail(defaultEmail);
         const encryptedEmail = encryptText(defaultEmail);

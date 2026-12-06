@@ -52,7 +52,7 @@ def save_esp_ip_to_file(ip: str):
 
 ESP32_IP = get_esp_ip()
 ESP32_API_KEY = "jerry-hub-secure-2026"
-MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "huhgoj-vikjyx-Dezxi1")
+MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "kevqeg-bakTeq-4mubwi$&!#")
 PORT = int(os.getenv("PORT", "3000"))
 
 # In-memory ESP32 state cache

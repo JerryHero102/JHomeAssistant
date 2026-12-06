@@ -6,7 +6,7 @@ const JWT_SECRET = new TextEncoder().encode(
 );
 
 export const AUTH_COOKIE_NAME = 'ha_auth_session';
-export const MASTER_PASSWORD = process.env.MASTER_PASSWORD || 'huhgoj-vikjyx-Dezxi1';
+export const MASTER_PASSWORD = process.env.MASTER_PASSWORD || 'kevqeg-bakTeq-4mubwi$&!#';
 const SESSION_EXPIRATION_SECONDS = 30 * 24 * 60 * 60; // 30 days session
 
 export interface JWTPayloadData {

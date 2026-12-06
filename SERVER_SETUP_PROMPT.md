@@ -38,7 +38,7 @@ Bạn là một Senior DevOps & Fullstack Engineer. Hãy giúp tôi thiết lậ
    - Gửi request test tới `http://localhost:3000`
    - Đăng nhập thử với tài khoản admin mặc định:
      Email: `jerrykhanh707@gmail.com`
-     Mật khẩu: `huhgoj-vikjyx-Dezxi1`
+     Mật khẩu: `kevqeg-bakTeq-4mubwi$&!#`
    - Kiểm tra log kết nối AC và ESP32.
 ```
 
