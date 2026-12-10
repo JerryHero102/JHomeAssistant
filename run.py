@@ -55,7 +55,7 @@ def main():
     print("\n" + "=" * 64)
     print("  ✅ HỆ THỐNG ĐÃ SẴN SÀNG!")
     print("  🌐 Dashboard: http://localhost:3000")
-    print("  ⚡ ESP32-C3 Target: 192.168.1.43")
+    print("  ⚡ ESP32 Phòng Ngủ (DHT11): 192.168.1.40 | Phòng Khách: 192.168.1.43")
     print("  (Nhấn Ctrl + C để dừng hệ thống)")
     print("=" * 64 + "\n")
 

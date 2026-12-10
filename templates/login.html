@@ -232,9 +232,16 @@
 
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
-          <label class="form-label" for="password">Khóa Quản Trị (Master Key)</label>
+          <label class="form-label" for="username">Tên đăng nhập</label>
           <div class="input-wrap">
-            <input type="password" id="password" name="password" placeholder="Nhập khóa quản trị bảo mật..." required autofocus autocomplete="current-password" />
+            <input type="text" id="username" name="username" placeholder="Nhập tên đăng nhập (ví dụ: admin)..." required autofocus autocomplete="username" style="padding-right: 1rem;" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Mật khẩu</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password" />
             <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility()" title="Ẩn/Hiện mật khẩu">
               <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -245,7 +252,7 @@
         </div>
 
         <button type="submit" id="submitBtn" class="btn-submit">
-          <span>Mở Khóa Hệ Thống</span>
+          <span>Đăng Nhập</span>
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
@@ -272,7 +279,8 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      const password = document.getElementById('password').value.trim();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
       const submitBtn = document.getElementById('submitBtn');
       const errBox = document.getElementById('errorAlert');
       const succBox = document.getElementById('successAlert');
@@ -286,20 +294,20 @@
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: password })
+          body: JSON.stringify({ username: username, password: password })
         });
         const data = await res.json();
         if (data.success) {
-          succBox.textContent = 'Mở khóa thành công! Đang chuyển hướng...';
+          succBox.textContent = data.message || 'Đăng nhập thành công! Đang chuyển hướng...';
           succBox.style.display = 'flex';
           setTimeout(() => {
             window.location.href = '/';
-          }, 400);
+          }, 350);
         } else {
-          errBox.textContent = data.message || 'Khóa Quản Trị không chính xác!';
+          errBox.textContent = data.message || 'Tên đăng nhập hoặc mật khẩu không chính xác!';
           errBox.style.display = 'flex';
           submitBtn.disabled = false;
-          submitBtn.innerHTML = '<span>Mở Khóa Hệ Thống</span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+          submitBtn.innerHTML = '<span>Đăng Nhập</span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
         }
       } catch (err) {
         errBox.textContent = 'Không kết nối được tới máy chủ!';

@@ -12,9 +12,7 @@ import sys
 import os
 import json
 import time
-import glob
-import select
-import termios
+import socket
 import asyncio
 import ipaddress
 from datetime import datetime
@@ -24,6 +22,7 @@ from contextlib import asynccontextmanager
 import psutil
 import httpx
 import hmac
+import hashlib
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -31,10 +30,16 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+try:
+    from backend import db
+except ImportError:
+    import db
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 ESP_IP_FILE = os.path.join(BASE_DIR, ".esp_ip")
+LIVING_ROOM_IP_FILE = os.path.join(BASE_DIR, ".living_room_ip")
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Hardware Configuration
@@ -48,18 +53,37 @@ def get_esp_ip() -> str:
                     return ip
     except Exception:
         pass
-    return "192.168.1.43"
+    return "192.168.1.40"
 
 def save_esp_ip_to_file(ip: str):
     with open(ESP_IP_FILE, "w", encoding="utf-8") as f:
         f.write(ip.strip())
 
+def get_living_room_ip() -> str:
+    try:
+        if os.path.exists(LIVING_ROOM_IP_FILE):
+            with open(LIVING_ROOM_IP_FILE, "r", encoding="utf-8") as f:
+                ip = f.read().strip()
+                if ip:
+                    return ip
+    except Exception:
+        pass
+    return "192.168.1.43"
+
+def save_living_room_ip_to_file(ip: str):
+    with open(LIVING_ROOM_IP_FILE, "w", encoding="utf-8") as f:
+        f.write(ip.strip())
+
 ESP32_IP = get_esp_ip()
+LIVING_ROOM_IP = get_living_room_ip()
 ESP32_API_KEY = "jerry-hub-secure-2026"
 ESP_SCAN_RETRY_SECONDS = 20
 ESP_SCAN_CONCURRENCY = 32
 ESP_SCAN_TIMEOUT_SECONDS = 0.5
 MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "kevqeg-bakTeq-4mubwi$&!#")
+ESP_DISCOVERY_UDP_PORT = 33033
+ESP_BEDROOM_MDNS = "esp32-hub.local"
+ESP_LIVING_MDNS = "esp32-test.local"
 PORT = int(os.getenv("PORT", "3000"))
 
 # In-memory ESP32 state cache
@@ -90,239 +114,188 @@ http_client: Optional[httpx.AsyncClient] = None
 esp_scan_lock = asyncio.Lock()
 last_esp_scan_at = 0.0
 
-# Active WebSocket connections
-active_websockets: Set[WebSocket] = set()
+# Active WebSocket connections mapped to authenticated user_id
+active_websockets: Dict[WebSocket, int] = {}
 
 # ═══════════════════════════════════════════════════════════════════════════
-# TTP223 Touch Sensor Test State & Logs (ESP32-C3 Mini - GPIO 2)
-# ═══════════════════════════════════════════════════════════════════════════
-TTP223_SERIAL_PORTS = ["/dev/ttyACM0", "/dev/ttyUSB0"]
+# TTP223 and relay state for the single ESP32-C3 board.
 ttp223_state: Dict[str, Any] = {
     "connected": False,
-    "serial_connected": False,
     "wifi_connected": False,
     "source": "none",
-    "device": "ESP32-C3-TEST",
+    "device": "ESP32-C3-TTP223-RELAY",
     "pin": 2,
+    "relay_pin": 1,
     "raw_level": 0,
     "is_on": False,
-    "ab_mode": "00",  # 00: No-lock High, 01: Self-lock High, 10: No-lock Low, 11: Self-lock Low
-    "led": False,
     "touch_count": 0,
-    "last_event": "Chưa có sự kiện",
     "last_updated": None,
     "ip": None,
     "ssid": None,
     "rssi": None,
     "uptime_ms": 0,
+    "relay1": False,
 }
-ttp223_logs: List[Dict[str, Any]] = []
-_ttp223_seen_keys: List[str] = []
-_serial_cmd_queue: Optional[asyncio.Queue] = None
-_ws_broadcast_lock: Optional[asyncio.Lock] = None
 
 
-def compute_ttp223_is_on(level: int, ab_mode: str) -> bool:
-    active_low = ab_mode in ("10", "11")
-    return (level == 0) if active_low else (level == 1)
+def update_ttp223_from_status(data: Dict[str, Any]) -> bool:
+    if (
+        data.get("device") != "ESP32-C3-TTP223-RELAY"
+        or data.get("pin") != 2
+        or not isinstance(data.get("relay1"), bool)
+    ):
+        return False
+
+    level = int(data.get("level", 0))
+    ttp223_state.update({
+        "connected": True,
+        "wifi_connected": True,
+        "source": "Wi-Fi",
+        "device": data["device"],
+        "pin": 2,
+        "relay_pin": int(data.get("relay_pin", 1)),
+        "raw_level": level,
+        "is_on": level == 1,
+        "relay1": data["relay1"],
+        "touch_count": int(data.get("touch_count", 0)),
+        "ip": data.get("ip"),
+        "ssid": data.get("ssid"),
+        "rssi": data.get("rssi"),
+        "uptime_ms": int(data.get("uptime_ms", 0)),
+        "last_updated": datetime.now().strftime("%H:%M:%S"),
+    })
+    return True
+
+
+def filter_esp_for_user(user: Dict[str, Any], perms: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    if user.get("role") == "admin":
+        combined = dict(esp_cache)
+        combined["living_room"] = bool(ttp223_state.get("relay1", False))
+        combined["living_room_online"] = bool(ttp223_state.get("connected", False))
+        combined["living_room_ip"] = get_living_room_ip()
+        return combined
+
+    has_living = bool(perms.get("living_room", {}).get("can_view"))
+    has_bedroom = any(
+        bool(perms.get(k, {}).get("can_view"))
+        for k in ("relay1", "relay2", "auto_fan", "dht11")
+    )
+
+    if has_living and not has_bedroom:
+        overall_online = bool(ttp223_state.get("connected", False))
+    elif has_bedroom and not has_living:
+        overall_online = bool(esp_cache.get("online", False))
+    else:
+        overall_online = bool(esp_cache.get("online", False) or ttp223_state.get("connected", False))
+
+    filtered: Dict[str, Any] = {"online": overall_online}
+    if has_living:
+        filtered["living_room"] = bool(ttp223_state.get("relay1", False))
+        filtered["living_room_online"] = bool(ttp223_state.get("connected", False))
+    if perms.get("relay1", {}).get("can_view"):
+        filtered["relay1"] = bool(esp_cache.get("relay1", False))
+    if perms.get("relay2", {}).get("can_view"):
+        filtered["relay2"] = bool(esp_cache.get("relay2", False))
+    if perms.get("auto_fan", {}).get("can_view"):
+        filtered["auto_fan"] = bool(esp_cache.get("auto_fan", False))
+    if perms.get("dht11", {}).get("can_view"):
+        filtered["temp"] = esp_cache.get("temp")
+        filtered["humidity"] = esp_cache.get("humidity")
+    return filtered
+
+
+def build_ws_payload_for_user(user_id: int) -> Optional[str]:
+    user = db.get_user_by_id(user_id)
+    if not user:
+        return None
+    perms = db.get_user_permissions(user["id"], user["role"])
+    if user["role"] == "admin":
+        return json.dumps({
+            "role": "admin",
+            "user": user,
+            "permissions": perms,
+            "esp": filter_esp_for_user(user, perms),
+            "system": build_system_metrics(),
+            "ttp223": ttp223_state,
+        })
+    return json.dumps({
+        "role": "member",
+        "user": user,
+        "permissions": perms,
+        "esp": filter_esp_for_user(user, perms),
+    })
 
 
 async def broadcast_ws_now():
-    """Push current state immediately to all connected WebSocket clients."""
     if not active_websockets:
         return
-    payload = json.dumps({
-        "esp": esp_cache,
-        "system": build_system_metrics(),
-        "ttp223": ttp223_state,
-        "ttp223_logs": ttp223_logs[:60],
-    })
-    dead_sockets = set()
-    for ws in list(active_websockets):
+    dead_sockets = []
+    for ws, user_id in list(active_websockets.items()):
         try:
+            payload = build_ws_payload_for_user(user_id)
+            if payload is None:
+                dead_sockets.append(ws)
+                continue
             await ws.send_text(payload)
         except Exception:
-            dead_sockets.add(ws)
+            dead_sockets.append(ws)
     for ws in dead_sockets:
-        active_websockets.discard(ws)
+        active_websockets.pop(ws, None)
 
 
-async def handle_ttp223_payload(data: Dict[str, Any], source: str):
-    """Process incoming TTP223 telemetry/event from USB Serial or Wi-Fi HTTP."""
-    global ttp223_state, ttp223_logs, _ttp223_seen_keys
-
-    msg_type = str(data.get("type", "ttp223_event"))
-    level = int(data.get("level", 0))
-    pin = int(data.get("pin", 2))
-    seq = int(data.get("seq", 0))
-    edge = str(data.get("edge", "STATUS")).upper()
-    uptime_ms = int(data.get("uptime_ms", 0))
-    device = str(data.get("device", "ESP32-C3-TEST"))
-
-    ab_mode = ttp223_state.get("ab_mode", "00")
-    is_on = compute_ttp223_is_on(level, ab_mode)
-    now_str = datetime.now().strftime("%H:%M:%S.%f")[:-3]
-
-    ttp223_state["connected"] = True
-    ttp223_state["source"] = source
-    if source == "USB Serial":
-        ttp223_state["serial_connected"] = True
-    elif source == "Wi-Fi":
-        ttp223_state["wifi_connected"] = True
-    ttp223_state["device"] = device
-    ttp223_state["pin"] = pin
-    ttp223_state["raw_level"] = level
-    ttp223_state["is_on"] = is_on
-    ttp223_state["led"] = bool(data.get("led", ttp223_state["led"]))
-    if data.get("ip") and data.get("ip") != "disconnected":
-        ttp223_state["ip"] = data.get("ip")
-        ttp223_state["wifi_connected"] = True
-    if data.get("ssid") and data.get("ssid") != "none":
-        ttp223_state["ssid"] = data.get("ssid")
-    if data.get("rssi"):
-        ttp223_state["rssi"] = data.get("rssi")
-    ttp223_state["uptime_ms"] = uptime_ms
-    ttp223_state["last_updated"] = now_str
-
-    is_edge_event = (msg_type == "ttp223_event") or (edge in ("RISING", "FALLING"))
-    if is_edge_event:
-        dedup_key = f"{device}:{seq}:{edge}:{uptime_ms}"
-        if dedup_key in _ttp223_seen_keys:
-            await broadcast_ws_now()
-            return
-        _ttp223_seen_keys.append(dedup_key)
-        if len(_ttp223_seen_keys) > 400:
-            _ttp223_seen_keys = _ttp223_seen_keys[-200:]
-
-        # Count activation touches
-        if ab_mode in ("01", "11") or is_on:
-            ttp223_state["touch_count"] += 1
-
-        state_label = "BẬT (ON)" if is_on else "TẮT (OFF)"
-        ttp223_state["last_event"] = f"{state_label} • {now_str}"
-
-        log_entry = {
-            "id": f"{int(time.time() * 1000)}_{seq}",
-            "time": now_str,
-            "pin": pin,
-            "level": level,
-            "level_label": "HIGH (3.3V)" if level == 1 else "LOW (0V)",
-            "state": is_on,
-            "state_label": state_label,
-            "edge": edge,
-            "source": source,
-            "ab_mode": ab_mode,
-            "seq": seq,
-        }
-        ttp223_logs.insert(0, log_entry)
-        if len(ttp223_logs) > 200:
-            del ttp223_logs[200:]
-
-    await broadcast_ws_now()
+def _sync_discovered_bedroom_ip(new_ip: str):
+    global ESP32_IP
+    cleaned = (new_ip or "").strip()
+    if not cleaned or cleaned in ("0.0.0.0", "disconnected", "none"):
+        return
+    if cleaned != get_esp_ip():
+        save_esp_ip_to_file(cleaned)
+        ESP32_IP = cleaned
+        print(f"[AUTO-DISCOVERY] Cập nhật IP ESP32 Phòng Ngủ: {cleaned}")
+    esp_cache["ip"] = cleaned
 
 
-def _configure_serial_fd(fd: int):
-    """Configure raw 115200 8N1 mode on a Linux serial file descriptor."""
-    attrs = termios.tcgetattr(fd)
-    attrs[0] = 0  # iflag
-    attrs[1] = 0  # oflag
-    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL  # cflag
-    attrs[3] = 0  # lflag
-    attrs[4] = termios.B115200
-    attrs[5] = termios.B115200
-    attrs[6][termios.VMIN] = 0
-    attrs[6][termios.VTIME] = 0
-    termios.tcsetattr(fd, termios.TCSANOW, attrs)
+def _sync_discovered_living_room_ip(new_ip: str):
+    global LIVING_ROOM_IP
+    cleaned = (new_ip or "").strip()
+    if not cleaned or cleaned in ("0.0.0.0", "disconnected", "none"):
+        return
+    if cleaned != get_living_room_ip():
+        save_living_room_ip_to_file(cleaned)
+        LIVING_ROOM_IP = cleaned
+        print(f"[AUTO-DISCOVERY] Cập nhật IP ESP32 Phòng Khách: {cleaned}")
+    ttp223_state["ip"] = cleaned
 
 
-async def serial_ttp223_loop():
-    """Continuously listen to ESP32-C3 USB Serial for instant TTP223 touch events."""
-    global _serial_cmd_queue
-    if _serial_cmd_queue is None:
-        _serial_cmd_queue = asyncio.Queue()
+def _resolve_mdns_host_sync(hostname: str) -> Optional[str]:
+    try:
+        ip = socket.gethostbyname(hostname)
+        if ip and not ip.startswith("127."):
+            return ip
+    except OSError:
+        return None
+    return None
 
-    fd = None
-    buf = ""
-    active_port = None
 
-    while True:
-        if fd is None:
-            found_port = None
-            for p in TTP223_SERIAL_PORTS + sorted(glob.glob("/dev/ttyACM*")):
-                if os.path.exists(p):
-                    found_port = p
-                    break
-            if found_port:
-                try:
-                    fd = os.open(found_port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-                    _configure_serial_fd(fd)
-                    active_port = found_port
-                    buf = ""
-                    ttp223_state["serial_connected"] = True
-                    ttp223_state["connected"] = True
-                    # Request initial status & configure host push URL if possible
-                    os.write(fd, b"STATUS\n")
-                except Exception:
-                    if fd is not None:
-                        try:
-                            os.close(fd)
-                        except Exception:
-                            pass
-                        fd = None
-                    await asyncio.sleep(1.5)
-                    continue
-            else:
-                if ttp223_state["serial_connected"]:
-                    ttp223_state["serial_connected"] = False
-                    if not ttp223_state["wifi_connected"]:
-                        ttp223_state["connected"] = False
-                    await broadcast_ws_now()
-                await asyncio.sleep(1.5)
-                continue
+class EspDiscoveryProtocol(asyncio.DatagramProtocol):
+    """Receives instant LAN UDP discovery & touch events from ESP32 nodes."""
 
-        # Flush any queued outbound serial commands
-        while _serial_cmd_queue and not _serial_cmd_queue.empty():
-            try:
-                cmd = _serial_cmd_queue.get_nowait()
-                os.write(fd, (cmd.strip() + "\n").encode("utf-8"))
-            except Exception:
-                break
-
-        # Non-blocking read
+    def datagram_received(self, data: bytes, addr):
         try:
-            rlist, _, _ = select.select([fd], [], [], 0.02)
-            if rlist:
-                chunk = os.read(fd, 4096)
-                if not chunk:
-                    raise OSError("Serial EOF")
-                buf += chunk.decode("utf-8", errors="replace")
-                while "\n" in buf:
-                    line, buf = buf.split("\n", 1)
-                    line = line.strip()
-                    if line.startswith("{") and line.endswith("}"):
-                        try:
-                            parsed = json.loads(line)
-                            if parsed.get("device") == "ESP32-C3-TEST" or str(parsed.get("type", "")).startswith("ttp223"):
-                                await handle_ttp223_payload(parsed, "USB Serial")
-                        except json.JSONDecodeError:
-                            pass
-        except BlockingIOError:
-            pass
-        except Exception:
-            try:
-                os.close(fd)
-            except Exception:
-                pass
-            fd = None
-            active_port = None
-            ttp223_state["serial_connected"] = False
-            if not ttp223_state["wifi_connected"]:
-                ttp223_state["connected"] = False
-            await broadcast_ws_now()
-            await asyncio.sleep(1.0)
-            continue
+            payload = json.loads(data.decode("utf-8", errors="ignore"))
+        except (ValueError, UnicodeDecodeError):
+            return
+        if not isinstance(payload, dict):
+            return
+        if payload.get("device") != "ESP32-C3-TTP223-RELAY":
+            return
 
-        await asyncio.sleep(0.03)
+        sender_ip = payload.get("ip")
+        if not sender_ip or sender_ip == "disconnected":
+            sender_ip = addr[0]
+        _sync_discovered_living_room_ip(sender_ip)
+        update_ttp223_from_status(payload)
+        asyncio.create_task(broadcast_ws_now())
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -330,17 +303,28 @@ async def serial_ttp223_loop():
 # ═══════════════════════════════════════════════════════════════════════════
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global http_client, _serial_cmd_queue
-    _serial_cmd_queue = asyncio.Queue()
+    global http_client
+    db.init_db(MASTER_PASSWORD)
     http_client = httpx.AsyncClient(timeout=3.0)
+    udp_transport = None
+    try:
+        loop = asyncio.get_running_loop()
+        udp_transport, _ = await loop.create_datagram_endpoint(
+            EspDiscoveryProtocol,
+            local_addr=("0.0.0.0", ESP_DISCOVERY_UDP_PORT),
+            allow_broadcast=True,
+        )
+    except OSError as err:
+        print(f"[WARN] Không thể mở UDP discovery port {ESP_DISCOVERY_UDP_PORT}: {err}")
+
     sync_task = asyncio.create_task(background_sync_loop())
     ws_task = asyncio.create_task(websocket_broadcast_loop())
-    serial_task = asyncio.create_task(serial_ttp223_loop())
     print(f"\n[JERRY'S HOME] 100% Python Hub đã khởi động tại http://localhost:{PORT}")
     yield
     sync_task.cancel()
     ws_task.cancel()
-    serial_task.cancel()
+    if udp_transport:
+        udp_transport.close()
     if http_client:
         await http_client.aclose()
 
@@ -404,11 +388,63 @@ async def get_pwa_icon(filename: str):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Authentication Helper
+# Authentication & RBAC Helpers
 # ═══════════════════════════════════════════════════════════════════════════
-def is_authenticated(request: Request) -> bool:
-    session = request.cookies.get("ha_auth_session")
-    return session == "authenticated_master_key_session"
+SESSION_COOKIE_NAME = "ha_auth_session"
+SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
+
+
+def _sign_session_payload(payload: str) -> str:
+    return hmac.new(MASTER_PASSWORD.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def create_session_token(user_id: int, username: str) -> str:
+    exp = int(time.time()) + SESSION_TTL_SECONDS
+    payload = f"{user_id}:{username}:{exp}"
+    sig = _sign_session_payload(payload)
+    return f"{payload}:{sig}"
+
+
+def verify_session_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not token:
+        return None
+    parts = token.split(":")
+    if len(parts) != 4:
+        return None
+    uid_str, username, exp_str, sig = parts
+    payload = f"{uid_str}:{username}:{exp_str}"
+    expected_sig = _sign_session_payload(payload)
+    if not hmac.compare_digest(sig, expected_sig):
+        return None
+    try:
+        uid = int(uid_str)
+        exp = int(exp_str)
+    except ValueError:
+        return None
+    if exp < int(time.time()):
+        return None
+    user = db.get_user_by_id(uid)
+    if not user or user["username"].lower() != username.lower():
+        return None
+    return user
+
+
+def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
+    return verify_session_token(request.cookies.get(SESSION_COOKIE_NAME))
+
+
+def require_user(request: Request) -> Dict[str, Any]:
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Chưa đăng nhập")
+    return user
+
+
+def require_admin(request: Request) -> Dict[str, Any]:
+    user = require_user(request)
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Chỉ Admin mới có quyền thực hiện thao tác này")
+    return user
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -416,13 +452,22 @@ def is_authenticated(request: Request) -> bool:
 # ═══════════════════════════════════════════════════════════════════════════
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def serve_index(request: Request):
-    if not is_authenticated(request):
+    user = get_current_user(request)
+    if not user:
         return RedirectResponse(url="/login")
-    return templates.TemplateResponse(request=request, name="index.html", context={"esp": esp_cache, "ttp223": ttp223_state})
+    perms = db.get_user_permissions(user["id"], user["role"])
+    context = {
+        "esp": filter_esp_for_user(user, perms),
+        "ttp223": ttp223_state if user["role"] == "admin" else {},
+        "current_user": user,
+        "permissions": perms,
+    }
+    return templates.TemplateResponse(request=request, name="index.html", context=context)
+
 
 @app.api_route("/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def serve_login(request: Request):
-    if is_authenticated(request):
+    if get_current_user(request):
         return RedirectResponse(url="/")
     return templates.TemplateResponse(request=request, name="login.html")
 
@@ -521,16 +566,82 @@ async def get_esp_status() -> tuple[str, Optional[Dict[str, Any]]]:
 
 
 async def background_sync_loop():
-    """Poll ESP32 hardware states periodically without blocking"""
+    """Poll both ESP32 Bedroom Hub (DHT11) and ESP32 Living Room Relay independently"""
     global esp_cache
+    bedroom_failures = 0
+    living_failures = 0
     while True:
+        prev_snapshot = (
+            esp_cache.get("online"),
+            esp_cache.get("relay1"),
+            esp_cache.get("relay2"),
+            ttp223_state.get("connected"),
+            ttp223_state.get("relay1"),
+            ttp223_state.get("raw_level"),
+            ttp223_state.get("touch_count"),
+        )
+
+        # 1. Poll Bedroom Hub, with DHCP subnet discovery fallback.
+        bedroom_ip = get_esp_ip()
+        living_ip = get_living_room_ip()
         target_ip, esp_data = await get_esp_status()
         if esp_data is not None:
+            bedroom_failures = 0
             esp_cache.update(esp_data)
             esp_cache["online"] = True
             esp_cache["ip"] = target_ip
         else:
+            bedroom_failures += 1
             esp_cache["online"] = False
+
+        if bedroom_failures >= 2:
+            resolved_bed = await asyncio.to_thread(_resolve_mdns_host_sync, ESP_BEDROOM_MDNS)
+            if resolved_bed and resolved_bed != bedroom_ip:
+                _sync_discovered_bedroom_ip(resolved_bed)
+                bedroom_failures = 0
+
+        # 2. Poll ESP32 Phòng Khách (TTP223 GPIO 2 + Relay GPIO 1)
+        try:
+            if http_client and living_ip:
+                r_lr = await http_client.get(
+                    f"http://{living_ip}/api/status",
+                    params={"key": ESP32_API_KEY},
+                    timeout=1.8
+                )
+                if r_lr.status_code == 200:
+                    lr_data = r_lr.json()
+                    if update_ttp223_from_status(lr_data):
+                        living_failures = 0
+                    else:
+                        living_failures += 1
+                        ttp223_state["connected"] = False
+                        ttp223_state["wifi_connected"] = False
+                else:
+                    living_failures += 1
+                    ttp223_state["connected"] = False
+                    ttp223_state["wifi_connected"] = False
+        except Exception:
+            living_failures += 1
+            ttp223_state["connected"] = False
+            ttp223_state["wifi_connected"] = False
+
+        if living_failures >= 2:
+            resolved_lr = await asyncio.to_thread(_resolve_mdns_host_sync, ESP_LIVING_MDNS)
+            if resolved_lr and resolved_lr != living_ip:
+                _sync_discovered_living_room_ip(resolved_lr)
+                living_failures = 0
+
+        curr_snapshot = (
+            esp_cache.get("online"),
+            esp_cache.get("relay1"),
+            esp_cache.get("relay2"),
+            ttp223_state.get("connected"),
+            ttp223_state.get("relay1"),
+            ttp223_state.get("raw_level"),
+            ttp223_state.get("touch_count"),
+        )
+        if curr_snapshot != prev_snapshot:
+            await broadcast_ws_now()
 
         # Collect Host System Metrics
         try:
@@ -551,7 +662,7 @@ async def background_sync_loop():
         except Exception:
             pass
 
-        await asyncio.sleep(3)
+        await asyncio.sleep(1.0 if active_websockets else 3.0)
 
 
 async def websocket_broadcast_loop():
@@ -563,40 +674,59 @@ async def websocket_broadcast_loop():
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    user = verify_session_token(websocket.cookies.get(SESSION_COOKIE_NAME))
+    if not user:
+        await websocket.close(code=4401)
+        return
     await websocket.accept()
-    active_websockets.add(websocket)
+    active_websockets[websocket] = user["id"]
     try:
-        # Send instant initial state
-        initial_payload = json.dumps({
-            "esp": esp_cache,
-            "system": build_system_metrics(),
-            "ttp223": ttp223_state,
-            "ttp223_logs": ttp223_logs[:60],
-        })
-        await websocket.send_text(initial_payload)
+        initial_payload = build_ws_payload_for_user(user["id"])
+        if initial_payload:
+            await websocket.send_text(initial_payload)
         while True:
-            # Keep socket alive
             await websocket.receive_text()
     except WebSocketDisconnect:
-        active_websockets.discard(websocket)
+        active_websockets.pop(websocket, None)
     except Exception:
-        active_websockets.discard(websocket)
+        active_websockets.pop(websocket, None)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Hardware APIs (ESP32-C3 Smart Hub)
 # ═══════════════════════════════════════════════════════════════════════════
 @app.get("/api/esp")
-async def get_esp():
+async def get_esp(request: Request):
     global esp_cache
-    target_ip, esp_data = await get_esp_status()
-    if esp_data is not None:
-        esp_cache.update(esp_data)
-        esp_cache["online"] = True
-        esp_cache["ip"] = target_ip
-    else:
-        esp_cache["online"] = False
-    return {"success": True, "data": esp_cache}
+    user = require_user(request)
+    perms = db.get_user_permissions(user["id"], user["role"])
+
+    # Refresh Bedroom ESP32 if user can view bedroom items
+    if user["role"] == "admin" or any(perms.get(k, {}).get("can_view") for k in ("relay1", "relay2", "auto_fan", "dht11")):
+        target_ip, esp_data = await get_esp_status()
+        if esp_data is not None:
+            esp_cache.update(esp_data)
+            esp_cache["online"] = True
+            esp_cache["ip"] = target_ip
+        else:
+            esp_cache["online"] = False
+
+    # Refresh Living Room ESP32 if user can view living_room
+    if user["role"] == "admin" or perms.get("living_room", {}).get("can_view"):
+        living_ip = get_living_room_ip()
+        try:
+            if http_client and living_ip:
+                r_lr = await http_client.get(
+                    f"http://{living_ip}/api/status",
+                    params={"key": ESP32_API_KEY},
+                    timeout=1.8
+                )
+                if r_lr.status_code == 200:
+                    update_ttp223_from_status(r_lr.json())
+        except Exception:
+            pass
+
+    return {"success": True, "data": filter_esp_for_user(user, perms)}
 
 
 class EspBody(BaseModel):
@@ -604,11 +734,71 @@ class EspBody(BaseModel):
     text: Optional[str] = None
 
 
+def _resolve_device_key_for_action(action: str) -> Optional[str]:
+    if action.startswith("LIVING_"):
+        return "living_room"
+    if action.startswith("RELAY1_"):
+        return "relay1"
+    if action.startswith("RELAY2_"):
+        return "relay2"
+    if action.startswith("AUTO_"):
+        return "auto_fan"
+    return None
+
+
 @app.post("/api/esp")
-async def post_esp(body: EspBody):
+async def post_esp(request: Request, body: EspBody):
     global esp_cache
-    target_ip, current_status = await get_esp_status()
+    user = require_user(request)
+    perms = db.get_user_permissions(user["id"], user["role"])
     action = (body.action or "STATUS").upper()
+
+    if user["role"] != "admin":
+        device_key = _resolve_device_key_for_action(action)
+        dev_perm = perms.get(device_key or "", {})
+        if not device_key or not dev_perm.get("can_view") or not dev_perm.get("can_control"):
+            raise HTTPException(status_code=403, detail="Bạn không có quyền điều khiển thiết bị này!")
+
+    # Living Room ESP32 (ESP32-C3-TTP223-RELAY)
+    if action.startswith("LIVING_"):
+        living_ip = get_living_room_ip()
+        sub = action.replace("LIVING_", "")
+        relay_action = {"ON": "RELAY1_ON", "OFF": "RELAY1_OFF", "TOGGLE": "RELAY1_TOGGLE"}.get(sub)
+        if not relay_action:
+            raise HTTPException(status_code=400, detail="Lệnh Phòng Khách không hợp lệ")
+        try:
+            if http_client:
+                r = await http_client.get(
+                    f"http://{living_ip}/api/relay",
+                    params={"action": relay_action, "key": ESP32_API_KEY},
+                    timeout=2.5,
+                )
+                if r.status_code == 200:
+                    data = r.json()
+                    update_ttp223_from_status(data)
+                    await broadcast_ws_now()
+                    return {
+                        "success": True,
+                        "message": f"Đã thực thi lệnh Phòng Khách ({sub})!",
+                        "data": filter_esp_for_user(user, perms),
+                    }
+        except Exception:
+            pass
+        return {
+            "success": False,
+            "message": f"Không thể kết nối tới ESP32 Phòng Khách tại {living_ip}",
+            "data": filter_esp_for_user(user, perms),
+        }
+
+    # Bedroom Hub ESP32 (DHT11 + Relay 1 + Relay 2)
+    target_ip, current_status = await get_esp_status()
+    if target_ip == get_living_room_ip():
+        return {
+            "success": False,
+            "message": f"IP ESP32 Phòng Ngủ ({target_ip}) đang trùng với ESP32 Phòng Khách! Hãy cắm ESP32 Phòng Ngủ và đổi IP riêng.",
+            "data": filter_esp_for_user(user, perms),
+        }
+
     endpoint = f"http://{target_ip}/api/status"
     params = {"key": ESP32_API_KEY}
 
@@ -639,33 +829,56 @@ async def post_esp(body: EspBody):
                 return {
                     "success": True,
                     "message": "Đã đọc trạng thái ESP32.",
-                    "data": esp_cache,
+                    "data": filter_esp_for_user(user, perms),
                 }
+            # Verify the target is not the living-room board before sending commands.
+            if current_status is None and not esp_cache.get("online"):
+                probe = await http_client.get(
+                    f"http://{target_ip}/api/status",
+                    params={"key": ESP32_API_KEY},
+                    timeout=1.2,
+                )
+                if probe.status_code == 200 and probe.json().get("device") == "ESP32-C3-TTP223-RELAY":
+                    return {
+                        "success": False,
+                        "message": f"Thiết bị tại {target_ip} là ESP32 Phòng Khách, không phải ESP32 Phòng Ngủ!",
+                        "data": filter_esp_for_user(user, perms),
+                    }
             r = await http_client.get(endpoint, params=params, timeout=2.5)
             if r.status_code == 200:
-                esp_cache.update(r.json())
+                data = r.json()
+                if data.get("device") == "ESP32-C3-TTP223-RELAY":
+                    return {
+                        "success": False,
+                        "message": f"Thiết bị tại {target_ip} là ESP32 Phòng Khách, không phải ESP32 Phòng Ngủ!",
+                        "data": filter_esp_for_user(user, perms),
+                    }
+                esp_cache.update(data)
                 esp_cache["online"] = True
+                await broadcast_ws_now()
                 return {
                     "success": True,
-                    "message": f"Đã thực thi lệnh {action} trên ESP32!",
-                    "data": esp_cache,
+                    "message": f"Đã thực thi lệnh {action} trên ESP32 Phòng Ngủ!",
+                    "data": filter_esp_for_user(user, perms),
                 }
-    except Exception as e:
+    except Exception:
         pass
 
     return {
         "success": False,
-        "message": f"Không thể kết nối tới ESP32 tại {target_ip}",
-        "data": esp_cache,
+        "message": f"Không thể kết nối tới ESP32 Phòng Ngủ tại {target_ip}",
+        "data": filter_esp_for_user(user, perms),
     }
 
 
 class SetIpBody(BaseModel):
     ip: str
+    target: Optional[str] = "bedroom"
 
 @app.post("/api/esp/set-ip")
-async def set_esp_ip_endpoint(body: SetIpBody):
-    global ESP32_IP
+async def set_esp_ip_endpoint(request: Request, body: SetIpBody):
+    global ESP32_IP, LIVING_ROOM_IP
+    require_admin(request)
     new_ip = body.ip.strip()
     try:
         parsed_ip = ipaddress.ip_address(new_ip)
@@ -674,79 +887,89 @@ async def set_esp_ip_endpoint(body: SetIpBody):
         new_ip = str(parsed_ip)
     except ValueError:
         raise HTTPException(status_code=400, detail="IP không hợp lệ")
+    if (body.target or "").lower() == "living_room":
+        save_living_room_ip_to_file(new_ip)
+        LIVING_ROOM_IP = new_ip
+        ttp223_state["ip"] = new_ip
+        return {"success": True, "message": f"Đã cập nhật IP ESP32 Phòng Khách sang {new_ip}", "ip": new_ip}
+
     save_esp_ip_to_file(new_ip)
     ESP32_IP = new_ip
     esp_cache["ip"] = new_ip
-    return {"success": True, "message": f"Đã cập nhật IP ESP32 sang {new_ip}", "ip": new_ip}
+    return {"success": True, "message": f"Đã cập nhật IP ESP32 Phòng Ngủ sang {new_ip}", "ip": new_ip}
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# TTP223 Test APIs (ESP32-C3 Mini - GPIO 2)
+# TTP223 and relay test APIs (Living Room ESP32-C3, Admin only)
 # ═══════════════════════════════════════════════════════════════════════════
-class Ttp223ConfigBody(BaseModel):
-    action: str = "set_ab_mode"
-    ab_mode: Optional[str] = None
-    command: Optional[str] = None
-
-
 @app.get("/api/test/ttp223")
-async def get_ttp223_test():
+async def get_ttp223_test(request: Request):
+    require_admin(request)
+    if http_client:
+        target_ip = get_living_room_ip()
+        try:
+            response = await http_client.get(
+                f"http://{target_ip}/api/status",
+                params={"key": ESP32_API_KEY},
+                timeout=2.0,
+            )
+            if response.status_code == 200:
+                update_ttp223_from_status(response.json())
+            else:
+                ttp223_state["connected"] = False
+                ttp223_state["wifi_connected"] = False
+        except (httpx.HTTPError, ValueError):
+            ttp223_state["connected"] = False
+            ttp223_state["wifi_connected"] = False
+
     return {
-        "success": True,
+        "success": ttp223_state["connected"],
         "state": ttp223_state,
-        "logs": ttp223_logs[:100],
     }
 
 
-@app.post("/api/test/ttp223/event")
-async def post_ttp223_event(request: Request):
+class Ttp223RelayBody(BaseModel):
+    action: str
+
+
+@app.post("/api/test/ttp223/relay")
+async def set_ttp223_test_relay(request: Request, body: Ttp223RelayBody):
+    require_admin(request)
+    action = body.action.strip().upper()
+    actions = {
+        "ON": "RELAY1_ON",
+        "OFF": "RELAY1_OFF",
+        "TOGGLE": "RELAY1_TOGGLE",
+    }
+    if action not in actions:
+        raise HTTPException(status_code=400, detail="Action chỉ nhận ON, OFF hoặc TOGGLE")
+    if not http_client:
+        raise HTTPException(status_code=503, detail="ESP32 chưa thể kết nối")
+
+    target_ip = get_living_room_ip()
     try:
-        data = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON")
-    data.setdefault("type", "ttp223_event")
-    await handle_ttp223_payload(data, "Wi-Fi")
+        response = await http_client.get(
+            f"http://{target_ip}/api/relay",
+            params={"action": actions[action], "key": ESP32_API_KEY},
+            timeout=2.5,
+        )
+    except httpx.HTTPError as err:
+        ttp223_state["connected"] = False
+        ttp223_state["wifi_connected"] = False
+        raise HTTPException(status_code=502, detail=f"Không kết nối được ESP32 Phòng Khách tại {target_ip}") from err
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"ESP32 từ chối lệnh relay (HTTP {response.status_code})",
+        )
+
+    data = response.json()
+    if not update_ttp223_from_status(data):
+        raise HTTPException(status_code=502, detail="ESP32 trả trạng thái không đúng loại thiết bị")
+
+    await broadcast_ws_now()
     return {"success": True, "state": ttp223_state}
-
-
-@app.post("/api/test/ttp223/config")
-async def post_ttp223_config(body: Ttp223ConfigBody):
-    action = body.action.lower()
-    if action == "set_ab_mode" and body.ab_mode in ("00", "01", "10", "11"):
-        ttp223_state["ab_mode"] = body.ab_mode
-        ttp223_state["is_on"] = compute_ttp223_is_on(ttp223_state["raw_level"], body.ab_mode)
-        await broadcast_ws_now()
-        return {"success": True, "state": ttp223_state, "logs": ttp223_logs[:100]}
-    elif action == "clear_logs":
-        ttp223_logs.clear()
-        ttp223_state["touch_count"] = 0
-        ttp223_state["last_event"] = "Đã xóa log"
-        await broadcast_ws_now()
-        return {"success": True, "state": ttp223_state, "logs": []}
-    elif action == "serial_cmd" and body.command:
-        sent_via = None
-        if ttp223_state.get("serial_connected") and _serial_cmd_queue is not None:
-            await _serial_cmd_queue.put(body.command)
-            sent_via = "USB Serial"
-        elif ttp223_state.get("ip") and http_client:
-            cmd = body.command.strip().upper()
-            try:
-                if cmd == "PING" or cmd == "STATUS":
-                    r = await http_client.get(f"http://{ttp223_state['ip']}/api/status", timeout=2.0)
-                    if r.status_code == 200:
-                        await handle_ttp223_payload(r.json(), "Wi-Fi")
-                        sent_via = "Wi-Fi"
-                elif cmd.startswith("LED"):
-                    act = cmd.replace("LED", "").strip() or "TOGGLE"
-                    r = await http_client.get(f"http://{ttp223_state['ip']}/api/led", params={"action": act}, timeout=2.0)
-                    if r.status_code == 200:
-                        await handle_ttp223_payload(r.json(), "Wi-Fi")
-                        sent_via = "Wi-Fi"
-            except Exception:
-                pass
-        return {"success": sent_via is not None, "via": sent_via, "state": ttp223_state, "logs": ttp223_logs[:100]}
-    raise HTTPException(status_code=400, detail="Hành động không hợp lệ")
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Host System Telemetry (psutil)
@@ -850,7 +1073,8 @@ def build_system_metrics() -> Dict[str, Any]:
     }
 
 @app.get("/api/system/metrics")
-async def get_system_metrics():
+async def get_system_metrics(request: Request):
+    require_admin(request)
     return {
         "success": True,
         "metrics": build_system_metrics(),
@@ -859,20 +1083,52 @@ async def get_system_metrics():
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Authentication Endpoints
+# Admin UI Permissions Management APIs (Admin only, No User Signup)
+# ═══════════════════════════════════════════════════════════════════════════
+@app.get("/api/admin/members")
+async def admin_list_members(request: Request):
+    require_admin(request)
+    return {
+        "success": True,
+        "devices": db.DEVICE_CATALOG,
+        "members": db.list_members_with_permissions(),
+    }
+
+
+class MemberPermissionsBody(BaseModel):
+    permissions: Dict[str, Dict[str, Any]]
+
+
+@app.post("/api/admin/members/{user_id}/permissions")
+async def admin_update_member_permissions(request: Request, user_id: int, body: MemberPermissionsBody):
+    require_admin(request)
+    try:
+        updated = db.update_member_permissions(user_id, body.permissions)
+    except ValueError as err:
+        raise HTTPException(status_code=404, detail=str(err)) from err
+
+    await broadcast_ws_now()
+    return {
+        "success": True,
+        "message": "Đã lưu cấu hình hiển thị & quyền điều khiển cho thành viên!",
+        "permissions": updated,
+        "members": db.list_members_with_permissions(),
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Authentication Endpoints (Login only - No Public Registration)
 # ═══════════════════════════════════════════════════════════════════════════
 @app.get("/api/auth/me")
 async def auth_me(request: Request):
-    if not is_authenticated(request):
-        raise HTTPException(status_code=401, detail="Chưa xác thực")
+    user = require_user(request)
+    perms = db.get_user_permissions(user["id"], user["role"])
     return {
         "success": True,
-        "user": {
-            "id": "master_admin",
-            "name": "Jerry Khanh",
-            "role": "admin"
-        }
+        "user": user,
+        "permissions": perms,
     }
+
 
 @app.post("/api/auth/login")
 async def auth_login(request: Request, response: Response):
@@ -880,31 +1136,40 @@ async def auth_login(request: Request, response: Response):
         body = await request.json()
     except Exception:
         body = {}
-    password = body.get("password", "")
-    if not password or not hmac.compare_digest(str(password), MASTER_PASSWORD):
+    username = str(body.get("username", "")).strip()
+    password = str(body.get("password", ""))
+    user = db.authenticate_user(username, password)
+    if not user:
         response.status_code = 401
-        return {"success": False, "message": "Khóa Quản Trị (Master Key) không chính xác!"}
+        return {"success": False, "message": "Tên đăng nhập hoặc mật khẩu không chính xác!"}
 
+    token = create_session_token(user["id"], user["username"])
     response.set_cookie(
-        key="ha_auth_session",
-        value="authenticated_master_key_session",
+        key=SESSION_COOKIE_NAME,
+        value=token,
         httponly=True,
         samesite="lax",
-        max_age=60*60*24*30
+        max_age=SESSION_TTL_SECONDS,
     )
     return {
         "success": True,
-        "message": "Xác thực Master Key thành công!",
-        "user": {
-            "id": "master_admin",
-            "name": "Jerry Khanh",
-            "role": "admin"
-        }
+        "message": f"Đăng nhập thành công ({user['display_name']})!",
+        "user": user,
+        "permissions": db.get_user_permissions(user["id"], user["role"]),
     }
+
+
+@app.post("/api/auth/register")
+async def auth_register_disabled():
+    raise HTTPException(
+        status_code=403,
+        detail="Chức năng tự đăng ký bị tắt. Vui lòng tạo tài khoản trực tiếp bằng SQL.",
+    )
+
 
 @app.post("/api/auth/logout")
 async def auth_logout(response: Response):
-    response.delete_cookie(key="ha_auth_session")
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/", samesite="lax", httponly=True)
     return {"success": True}
 
 
