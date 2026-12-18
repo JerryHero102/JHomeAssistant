@@ -279,7 +279,7 @@ def _resolve_mdns_host_sync(hostname: str) -> Optional[str]:
 
 
 class EspDiscoveryProtocol(asyncio.DatagramProtocol):
-    """Receives instant LAN UDP discovery & touch events from ESP32 nodes."""
+    """Receives instant LAN UDP discovery & state events from both ESP32 nodes."""
 
     def datagram_received(self, data: bytes, addr):
         try:
@@ -288,15 +288,26 @@ class EspDiscoveryProtocol(asyncio.DatagramProtocol):
             return
         if not isinstance(payload, dict):
             return
-        if payload.get("device") != "ESP32-C3-TTP223-RELAY":
-            return
 
+        device = payload.get("device")
         sender_ip = payload.get("ip")
         if not sender_ip or sender_ip == "disconnected":
             sender_ip = addr[0]
-        _sync_discovered_living_room_ip(sender_ip)
-        update_ttp223_from_status(payload)
-        asyncio.create_task(broadcast_ws_now())
+
+        if device == "ESP32-C3-TTP223-RELAY":
+            _sync_discovered_living_room_ip(sender_ip)
+            update_ttp223_from_status(payload)
+            asyncio.create_task(broadcast_ws_now())
+            return
+
+        if device == "ESP32-C3-BEDROOM-HUB" or (
+            payload.get("type") == "esp_status" and payload.get("chip") == "ESP32-C3"
+        ):
+            _sync_discovered_bedroom_ip(sender_ip)
+            esp_cache.update(payload)
+            esp_cache["online"] = True
+            esp_cache["ip"] = sender_ip
+            asyncio.create_task(broadcast_ws_now())
 
 
 # ═══════════════════════════════════════════════════════════════════════════

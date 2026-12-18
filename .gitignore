@@ -32,6 +32,8 @@ yarn-error.log*
 .rate_limits.json
 *.sql
 *.tar.gz
+backend/jerry_home.db
+.living_room_ip
 
 # TypeScript Cache
 *.tsbuildinfo
