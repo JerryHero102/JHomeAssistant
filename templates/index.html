@@ -652,7 +652,6 @@
       <header class="page-top-header">
         <div class="page-heading">
           <h1 id="page-title" class="page-title">{{ "Jerry's Home" if current_user.role != 'admin' else "Chung" }}</h1>
-          <div id="live-clock" class="clock-pill">--:--:--</div>
         </div>
 
         <div class="top-status-group">
@@ -667,6 +666,7 @@
             <span>Thoát</span>
           </button>
           {% endif %}
+          <div id="live-clock" class="clock-pill">--:--:--</div>
         </div>
       </header>
 
@@ -721,7 +721,7 @@
             </button>
           </div>
 
-          <!-- Card 3: Quạt Tự Động (Auto Fan) -->
+          <!-- Card 3: Quạt Tự Động -->
           <div id="card-autofan" class="device-card" {% if not permissions.auto_fan.can_view %}style="display: none;"{% endif %}>
             <div class="device-card-header">
               <div class="device-icon-box auto">
@@ -812,7 +812,7 @@
               </div>
               <span id="living-detail-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
             </div>
-            <h3 class="device-name">Relay Đèn trong (GPIO 1)</h3>
+            <h3 class="device-name">Đèn phòng khách</h3>
             <button id="btn-living-detail" onclick="toggleLivingRoom()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
               <span id="text-living-detail">BẬT ĐÈN TRONG</span>
@@ -896,21 +896,6 @@
             <button id="esp-btn-relay2" onclick="toggleRelay2()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
               <span id="esp-text-relay2">BẬT QUẠT</span>
-            </button>
-          </div>
-
-          <!-- Card 3: Quạt Tự Động (Auto Fan) -->
-          <div id="card-esp-autofan" class="device-card">
-            <div class="device-card-header">
-              <div class="device-icon-box auto">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-              </div>
-              <span id="esp-autofan-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">THỦ CÔNG</span>
-            </div>
-            <h3 class="device-name">Quạt Tự Động (Auto Fan)</h3>
-            <button id="esp-btn-autofan" onclick="toggleAutoFan()" class="btn-toggle-switch">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              <span id="esp-text-autofan">BẬT TỰ ĐỘNG</span>
             </button>
           </div>
 
