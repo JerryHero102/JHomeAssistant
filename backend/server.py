@@ -173,6 +173,10 @@ def filter_esp_for_user(user: Dict[str, Any], perms: Dict[str, Dict[str, Any]]) 
         combined["living_room"] = bool(ttp223_state.get("relay1", False))
         combined["living_room_online"] = bool(ttp223_state.get("connected", False))
         combined["living_room_ip"] = get_living_room_ip()
+        combined["living_room_ssid"] = ttp223_state.get("ssid")
+        combined["living_room_rssi"] = ttp223_state.get("rssi")
+        combined["living_room_uptime_ms"] = ttp223_state.get("uptime_ms", 0)
+        combined["living_room_touch_count"] = ttp223_state.get("touch_count", 0)
         return combined
 
     has_living = bool(perms.get("living_room", {}).get("can_view"))
@@ -181,17 +185,14 @@ def filter_esp_for_user(user: Dict[str, Any], perms: Dict[str, Dict[str, Any]]) 
         for k in ("relay1", "relay2", "auto_fan", "dht11")
     )
 
-    if has_living and not has_bedroom:
-        overall_online = bool(ttp223_state.get("connected", False))
-    elif has_bedroom and not has_living:
-        overall_online = bool(esp_cache.get("online", False))
-    else:
-        overall_online = bool(esp_cache.get("online", False) or ttp223_state.get("connected", False))
-
-    filtered: Dict[str, Any] = {"online": overall_online}
+    filtered: Dict[str, Any] = {}
     if has_living:
         filtered["living_room"] = bool(ttp223_state.get("relay1", False))
-        filtered["living_room_online"] = bool(ttp223_state.get("connected", False))
+        filtered["living_room_ip"] = get_living_room_ip()
+        filtered["living_room_ssid"] = ttp223_state.get("ssid")
+        filtered["living_room_rssi"] = ttp223_state.get("rssi")
+        filtered["living_room_uptime_ms"] = ttp223_state.get("uptime_ms", 0)
+        filtered["living_room_touch_count"] = ttp223_state.get("touch_count", 0)
     if perms.get("relay1", {}).get("can_view"):
         filtered["relay1"] = bool(esp_cache.get("relay1", False))
     if perms.get("relay2", {}).get("can_view"):

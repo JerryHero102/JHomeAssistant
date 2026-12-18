@@ -199,10 +199,32 @@
       margin: 0;
     }
 
+    .page-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
     .top-status-group {
       display: flex;
       align-items: center;
       gap: 0.75rem;
+    }
+
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      align-items: stretch;
+      background: rgba(14, 20, 34, 0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-glass);
+      padding: 0.35rem 0.2rem;
+      z-index: 1000;
     }
 
     .status-pill {
@@ -517,7 +539,29 @@
       .app-layout { padding: 0.75rem; }
       .floating-sidebar { display: none !important; }
       .mobile-bottom-nav { display: flex !important; }
-      .main-canvas { padding: 1.25rem; margin-bottom: 4.5rem; }
+      .mobile-nav-btn {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.45rem 0.1rem;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #94a3b8;
+        cursor: pointer;
+      }
+      .mobile-nav-btn span { font-size: 0.65rem; line-height: 1.1; white-space: nowrap; }
+      .mobile-nav-btn.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+      .page-top-header { flex-wrap: nowrap; gap: 0.5rem; }
+      .page-heading { gap: 0.5rem; }
+      .page-title { font-size: 1.25rem; }
+      .clock-pill { font-size: 0.72rem; white-space: nowrap; }
+      .top-status-group { gap: 0.35rem; }
+      .main-canvas { padding: 1.25rem; margin-bottom: 5.2rem; }
     }
   </style>
 </head>
@@ -561,14 +605,14 @@
           <div class="nav-btn-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"></path><path d="M4 18v2"></path><path d="M20 18v2"></path></svg>
           </div>
-          <span>Phòng Khách</span>
+          <span>Đèn trong</span>
         </button>
 
         <button class="nav-btn" onclick="switchView('esp32')" id="nav-esp32">
           <div class="nav-btn-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
           </div>
-          <span>ESP32 Hub</span>
+          <span>Phòng ngủ</span>
         </button>
 
         <button class="nav-btn" onclick="switchView('system')" id="nav-system">
@@ -606,16 +650,12 @@
     <main class="main-canvas">
       <!-- Top header -->
       <header class="page-top-header">
-        <h1 id="page-title" class="page-title">{{ "Jerry's Home" if current_user.role != 'admin' else "Chung" }}</h1>
+        <div class="page-heading">
+          <h1 id="page-title" class="page-title">{{ "Jerry's Home" if current_user.role != 'admin' else "Chung" }}</h1>
+          <div id="live-clock" class="clock-pill">--:--:--</div>
+        </div>
 
         <div class="top-status-group">
-          <div id="esp-pill" class="status-pill">
-            <span id="esp-status-dot" class="pulse-dot offline"></span>
-            <span id="esp-status-text">ESP32: Đang kết nối...</span>
-          </div>
-
-          <div id="live-clock" class="clock-pill">--:--:--</div>
-
           {% if current_user.role != 'admin' %}
           <button onclick="handleLogout()" title="Đăng xuất" class="status-pill" style="cursor: pointer; color: #f8fafc; gap: 0.45rem; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.12);">
             <span>{{ current_user.display_name }}</span>
@@ -636,7 +676,7 @@
       <section id="view-overview" class="view-section active">
         <!-- Devices Grid -->
         <div class="device-grid">
-          <!-- Card 0: Phòng Khách (ESP32-C3 + TTP223 + Relay) -->
+          <!-- Card 0: Đèn trong (ESP32-C3 + TTP223 + Relay) -->
           <div id="card-living-room" class="device-card" {% if not permissions.living_room.can_view %}style="display: none;"{% endif %}>
             <div class="device-card-header">
               <div class="device-icon-box lamp">
@@ -651,7 +691,7 @@
             </button>
           </div>
 
-          <!-- Card 1: Đèn Chiếu Sáng (Phòng Ngủ) -->
+          <!-- Card 1: Đèn phòng ngủ -->
           <div id="card-relay1" class="device-card" {% if not permissions.relay1.can_view %}style="display: none;"{% endif %}>
             <div class="device-card-header">
               <div class="device-icon-box lamp">
@@ -772,17 +812,24 @@
               </div>
               <span id="living-detail-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
             </div>
-            <h3 class="device-name">Relay Phòng Khách (GPIO 1)</h3>
+            <h3 class="device-name">Relay Đèn trong (GPIO 1)</h3>
             <button id="btn-living-detail" onclick="toggleLivingRoom()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              <span id="text-living-detail">BẬT PHÒNG KHÁCH</span>
+              <span id="text-living-detail">BẬT ĐÈN TRONG</span>
             </button>
           </div>
         </div>
 
         <div style="background: rgba(20, 28, 46, 0.75); border: 1px solid var(--border-glass); border-radius: 18px; padding: 1.5rem;">
-          <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0 0 1.25rem;">Thông Số ESP32 Phòng Khách</h3>
+          <h3 style="font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin: 0 0 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            <span>Thông Số Kỹ Thuật ESP32-C3</span>
+          </h3>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div class="info-stat-box">
+              <span class="info-stat-label">Vi Xử Lý (MCU)</span>
+              <span class="info-stat-value">ESP32-C3 32-bit RISC-V</span>
+            </div>
             <div class="info-stat-box">
               <span class="info-stat-label">Trạng Thái</span>
               <span class="info-stat-value" id="living-detail-status">--</span>
@@ -800,6 +847,18 @@
               <span class="info-stat-label">Cảm Ứng TTP223 (GPIO 2)</span>
               <span class="info-stat-value" id="living-detail-touches">0 lần chạm</span>
             </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Mạng Wi-Fi (SSID)</span>
+              <span class="info-stat-value" id="living-detail-ssid">--</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Tín Hiệu (RSSI)</span>
+              <span class="info-stat-value" id="living-detail-rssi" style="font-family: var(--font-mono);">--</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Thời Gian Hoạt Động</span>
+              <span class="info-stat-value" id="living-detail-uptime" style="font-family: var(--font-mono);">--</span>
+            </div>
           </div>
         </div>
       </section>
@@ -810,7 +869,7 @@
       <section id="view-esp32" class="view-section">
         <!-- Direct Control Devices Grid -->
         <div class="device-grid">
-          <!-- Card 1: Đèn Chiếu Sáng (Relay 1) -->
+          <!-- Card 1: Đèn phòng ngủ (Relay 1) -->
           <div id="card-esp-relay1" class="device-card">
             <div class="device-card-header">
               <div class="device-icon-box lamp">
@@ -818,7 +877,7 @@
               </div>
               <span id="esp-relay1-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">ĐÃ TẮT</span>
             </div>
-            <h3 class="device-name">Đèn Chiếu Sáng</h3>
+            <h3 class="device-name">Đèn phòng ngủ</h3>
             <button id="esp-btn-relay1" onclick="toggleRelay1()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
               <span id="esp-text-relay1">BẬT ĐÈN</span>
@@ -855,19 +914,6 @@
             </button>
           </div>
 
-          <!-- Card 4: LED Onboard Test -->
-          <div class="device-card">
-            <div class="device-card-header">
-              <div class="device-icon-box" style="color: #38bdf8;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              </div>
-              <span style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(56, 189, 248, 0.15); color: #38bdf8;">GPIO 8</span>
-            </div>
-            <h3 class="device-name">LED Onboard</h3>
-            <button onclick="sendEspCommand('BLINK')" class="btn-toggle-switch" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);">
-              ✨ Nhấp Nháy (BLINK)
-            </button>
-          </div>
         </div>
 
         <!-- Telemetry & Specs (Chuyển xuống cuối mục) -->
@@ -881,6 +927,10 @@
             <div class="info-stat-box">
               <span class="info-stat-label">Vi Xử Lý (MCU)</span>
               <span class="info-stat-value">ESP32-C3 32-bit RISC-V</span>
+            </div>
+            <div class="info-stat-box">
+              <span class="info-stat-label">Trạng Thái</span>
+              <span class="info-stat-value" id="esp-detail-status">--</span>
             </div>
             <div class="info-stat-box" style="display: flex; justify-content: space-between; align-items: center;">
               <div>
@@ -1021,26 +1071,26 @@
 
     <!-- Mobile Bottom Navigation Bar (Admin only; Members get minimal single screen) -->
     {% if current_user.role == 'admin' %}
-    <nav class="mobile-bottom-nav" style="position: fixed; bottom: 0; left: 0; right: 0; background: rgba(14, 20, 34, 0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--border-glass); display: none; justify-content: space-around; padding: 0.6rem 0; z-index: 1000;">
+    <nav class="mobile-bottom-nav">
       <button class="mobile-nav-btn active" onclick="switchView('overview')" id="mob-overview">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-        <span style="font-size: 0.72rem; margin-top: 2px;">Chung</span>
+        <span>Chung</span>
       </button>
       <button class="mobile-nav-btn" onclick="switchView('living')" id="mob-living">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"></path></svg>
-        <span style="font-size: 0.72rem; margin-top: 2px;">P.Khách</span>
+        <span>Đèn trong</span>
       </button>
       <button class="mobile-nav-btn" onclick="switchView('esp32')" id="mob-esp32">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
-        <span style="font-size: 0.72rem; margin-top: 2px;">ESP32</span>
+        <span>Phòng ngủ</span>
       </button>
       <button class="mobile-nav-btn" onclick="switchView('system')" id="mob-system">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-        <span style="font-size: 0.72rem; margin-top: 2px;">Server</span>
+        <span>Server</span>
       </button>
       <button class="mobile-nav-btn" onclick="switchView('ui')" id="mob-ui">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line></svg>
-        <span style="font-size: 0.72rem; margin-top: 2px;">UI</span>
+        <span>UI</span>
       </button>
     </nav>
     {% endif %}
@@ -1250,8 +1300,8 @@
 
       const titles = {
         overview: isAdmin ? 'Chung' : "Jerry's Home",
-        living: 'Phòng Khách',
-        esp32: 'ESP32 Smart Hub',
+        living: 'Đèn trong',
+        esp32: 'Phòng ngủ',
         system: 'Theo Dõi Server',
         ui: 'Cấu Hình UI'
       };
@@ -1273,21 +1323,14 @@
     function updateEspUI(data) {
       currentEspState = Object.assign(currentEspState, data);
 
-      // Status pill
-      const dot = document.getElementById('esp-status-dot');
-      const text = document.getElementById('esp-status-text');
-      const pillOnline = isAdmin
-        ? (currentEspState.online || currentEspState.living_room_online)
-        : currentEspState.online;
-      if (pillOnline) {
-        if (dot) dot.className = 'pulse-dot online';
-        if (text) text.textContent = 'ESP32: Online';
-      } else {
-        if (dot) dot.className = 'pulse-dot offline';
-        if (text) text.textContent = 'ESP32: Offline';
+      const bedroomOnline = Boolean(currentEspState.online);
+      const bedroomStatus = document.getElementById('esp-detail-status');
+      if (bedroomStatus) {
+        bedroomStatus.textContent = bedroomOnline ? 'Online' : 'Offline';
+        bedroomStatus.style.color = bedroomOnline ? '#10b981' : '#f87171';
       }
 
-      // Phòng Khách (ESP32-C3 TTP223 + Relay)
+      // Đèn trong (ESP32-C3 TTP223 + Relay)
       const cardLiv = document.getElementById('card-living-room');
       const badgeLiv = document.getElementById('living-badge');
       const textLiv = document.getElementById('text-living-room');
@@ -1304,7 +1347,7 @@
 
         if (cardLivDet) cardLivDet.classList.add('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐANG BẬT'; badgeLivDet.style.background = 'rgba(251, 191, 36, 0.2)'; badgeLivDet.style.color = '#fbbf24'; }
-        if (textLivDet) textLivDet.textContent = 'TẮT PHÒNG KHÁCH';
+        if (textLivDet) textLivDet.textContent = 'TẮT ĐÈN TRONG';
       } else {
         if (cardLiv) cardLiv.classList.remove('active-device');
         if (badgeLiv) { badgeLiv.textContent = 'ĐÃ TẮT'; badgeLiv.style.background = 'rgba(255,255,255,0.08)'; badgeLiv.style.color = '#94a3b8'; }
@@ -1312,14 +1355,31 @@
 
         if (cardLivDet) cardLivDet.classList.remove('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐÃ TẮT'; badgeLivDet.style.background = 'rgba(255,255,255,0.08)'; badgeLivDet.style.color = '#94a3b8'; }
-        if (textLivDet) textLivDet.textContent = 'BẬT PHÒNG KHÁCH';
-      }
-      if (livStatus) {
-        livStatus.textContent = currentEspState.living_room_online ? 'Online' : 'Offline';
-        livStatus.style.color = currentEspState.living_room_online ? '#10b981' : '#f87171';
+        if (textLivDet) textLivDet.textContent = 'BẬT ĐÈN TRONG';
       }
       if (livIp && currentEspState.living_room_ip) {
         livIp.textContent = currentEspState.living_room_ip;
+      }
+      const livingOnline = Boolean(currentEspState.living_room_online);
+      if (livStatus) {
+        livStatus.textContent = livingOnline ? 'Online' : 'Offline';
+        livStatus.style.color = livingOnline ? '#10b981' : '#f87171';
+      }
+      if (currentEspState.living_room_ssid) {
+        setTextContentIfPresent('living-detail-ssid', currentEspState.living_room_ssid);
+      }
+      if (currentEspState.living_room_rssi !== undefined && currentEspState.living_room_rssi !== null) {
+        setTextContentIfPresent('living-detail-rssi', currentEspState.living_room_rssi + ' dBm');
+      }
+      if (currentEspState.living_room_uptime_ms !== undefined) {
+        const uptime = Math.floor(Number(currentEspState.living_room_uptime_ms) / 1000);
+        const hrs = Math.floor(uptime / 3600);
+        const mins = Math.floor((uptime % 3600) / 60);
+        const secs = uptime % 60;
+        setTextContentIfPresent('living-detail-uptime', `${hrs}h ${mins}m ${secs}s`);
+      }
+      if (currentEspState.living_room_touch_count !== undefined) {
+        setTextContentIfPresent('living-detail-touches', currentEspState.living_room_touch_count + ' lần chạm');
       }
 
       // Relay 1 (Đèn) - Update both Chung and ESP32 views
@@ -1480,6 +1540,23 @@
       const livTouchEl = document.getElementById('living-detail-touches');
       if (livTouchEl) {
         livTouchEl.textContent = (state.touch_count ?? 0) + ' lần chạm';
+      }
+      if (state.ip) setTextContentIfPresent('living-detail-ip', state.ip);
+      if (state.ssid) setTextContentIfPresent('living-detail-ssid', state.ssid);
+      if (state.rssi !== undefined && state.rssi !== null) {
+        setTextContentIfPresent('living-detail-rssi', state.rssi + ' dBm');
+      }
+      if (state.uptime_ms !== undefined) {
+        const uptime = Math.floor(Number(state.uptime_ms) / 1000);
+        const hrs = Math.floor(uptime / 3600);
+        const mins = Math.floor((uptime % 3600) / 60);
+        const secs = uptime % 60;
+        setTextContentIfPresent('living-detail-uptime', `${hrs}h ${mins}m ${secs}s`);
+      }
+      const status = document.getElementById('living-detail-status');
+      if (status) {
+        status.textContent = state.connected ? 'Online' : 'Offline';
+        status.style.color = state.connected ? '#10b981' : '#f87171';
       }
     }
 
@@ -1657,8 +1734,8 @@
 
     function promptChangeLivingIp() {
       showModal({
-        title: 'Đổi IP ESP32 Phòng Khách',
-        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Phòng Khách:',
+        title: 'Đổi IP ESP32 Đèn trong',
+        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Đèn trong:',
         showInput: true,
         inputValue: currentEspState.living_room_ip || '192.168.1.43',
         confirmText: 'Lưu IP',
@@ -1688,7 +1765,7 @@
     function promptChangeIp() {
       showModal({
         title: 'Đổi Địa Chỉ IP ESP32 Phòng Ngủ',
-        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Hub Phòng Ngủ:',
+        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Phòng ngủ:',
         showInput: true,
         inputValue: currentEspState.ip || '192.168.1.40',
         confirmText: 'Lưu IP',
