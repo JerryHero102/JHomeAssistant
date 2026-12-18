@@ -721,22 +721,7 @@
             </button>
           </div>
 
-          <!-- Card 3: Quạt Tự Động -->
-          <div id="card-autofan" class="device-card" {% if not permissions.auto_fan.can_view %}style="display: none;"{% endif %}>
-            <div class="device-card-header">
-              <div class="device-icon-box auto">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-              </div>
-              <span id="autofan-badge" style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 8px; background: rgba(255,255,255,0.08); color: #94a3b8;">THỦ CÔNG</span>
-            </div>
-            <h3 id="label-autofan" class="device-name">{{ permissions.auto_fan.label }}</h3>
-            <button id="btn-autofan" onclick="toggleAutoFan()" class="btn-toggle-switch" {% if not permissions.auto_fan.can_control %}style="display: none;"{% endif %}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              <span id="text-autofan">BẬT TỰ ĐỘNG</span>
-            </button>
-          </div>
-
-          <!-- Card 4: Cảm Biến Môi Trường (DHT11) -->
+          <!-- Card 3: Cảm Biến Môi Trường (DHT11) -->
           <div id="card-dht11" class="device-card" {% if not permissions.dht11.can_view %}style="display: none;"{% endif %}>
             <div class="device-card-header">
               <div class="device-icon-box" style="color: #10b981;">
