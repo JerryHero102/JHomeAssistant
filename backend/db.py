@@ -22,7 +22,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "backend", "jerry_home.db")
 
 DEVICE_CATALOG: List[Dict[str, str]] = [
-    {"key": "living_room", "default_label": "Đèn trong", "description": "Relay khu vực trong nhà (ESP32-C3 + TTP223)"},
+    {"key": "living_room", "default_label": "Đèn ngoài", "description": "Relay khu vực ngoài nhà (ESP32-C3 + TTP223)"},
     {"key": "relay1", "default_label": "Đèn phòng ngủ", "description": "Phòng Ngủ • Relay 1 (GPIO 2)"},
     {"key": "relay2", "default_label": "Quạt Phòng", "description": "Phòng Ngủ • Relay 2 (GPIO 1)"},
     {"key": "auto_fan", "default_label": "Quạt Tự Động", "description": "Phòng Ngủ • Tự động theo nhiệt độ"},
@@ -122,8 +122,8 @@ def init_db(master_password: str):
         conn.execute(
             """
             UPDATE member_permissions
-            SET custom_label = 'Đèn trong'
-            WHERE device_key = 'living_room' AND custom_label = 'Phòng Khách'
+            SET custom_label = 'Đèn ngoài'
+            WHERE device_key = 'living_room' AND custom_label IN ('Phòng Khách', 'Đèn trong')
             """
         )
         conn.execute(

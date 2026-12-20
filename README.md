@@ -42,7 +42,7 @@ HomeAssistantProject/
 ├── backend/
 │   └── server.py          # Server FastAPI Full-Stack (HTML, REST API, WebSocket, psutil)
 ├── templates/
-│   ├── index.html         # Giao diện Dashboard (Chung, Phòng ngủ, Đèn trong, System Monitor, Settings)
+│   ├── index.html         # Giao diện Dashboard (Chung, Phòng ngủ, Đèn ngoài, System Monitor, Settings)
 │   └── login.html         # Giao diện đăng nhập Khóa Quản Trị (Master Key)
 ├── public/
 │   ├── css/style.css      # Toàn bộ CSS giao diện Dark Slate & Glassmorphism

@@ -605,7 +605,7 @@
           <div class="nav-btn-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"></path><path d="M4 18v2"></path><path d="M20 18v2"></path></svg>
           </div>
-          <span>Đèn trong</span>
+          <span>Đèn ngoài</span>
         </button>
 
         <button class="nav-btn" onclick="switchView('esp32')" id="nav-esp32">
@@ -676,7 +676,7 @@
       <section id="view-overview" class="view-section active">
         <!-- Devices Grid -->
         <div class="device-grid">
-          <!-- Card 0: Đèn trong (ESP32-C3 + TTP223 + Relay) -->
+          <!-- Card 0: Đèn ngoài (ESP32-C3 + TTP223 + Relay) -->
           <div id="card-living-room" class="device-card" {% if not permissions.living_room.can_view %}style="display: none;"{% endif %}>
             <div class="device-card-header">
               <div class="device-icon-box lamp">
@@ -800,7 +800,7 @@
             <h3 class="device-name">Đèn phòng khách</h3>
             <button id="btn-living-detail" onclick="toggleLivingRoom()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              <span id="text-living-detail">BẬT ĐÈN TRONG</span>
+              <span id="text-living-detail">BẬT ĐÈN NGOÀI</span>
             </button>
           </div>
         </div>
@@ -1048,7 +1048,7 @@
       </button>
       <button class="mobile-nav-btn" onclick="switchView('living')" id="mob-living">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"></path></svg>
-        <span>Đèn trong</span>
+        <span>Đèn ngoài</span>
       </button>
       <button class="mobile-nav-btn" onclick="switchView('esp32')" id="mob-esp32">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
@@ -1270,7 +1270,7 @@
 
       const titles = {
         overview: isAdmin ? 'Chung' : "Jerry's Home",
-        living: 'Đèn trong',
+        living: 'Đèn ngoài',
         esp32: 'Phòng ngủ',
         system: 'Theo Dõi Server',
         ui: 'Cấu Hình UI'
@@ -1300,7 +1300,7 @@
         bedroomStatus.style.color = bedroomOnline ? '#10b981' : '#f87171';
       }
 
-      // Đèn trong (ESP32-C3 TTP223 + Relay)
+      // Đèn ngoài (ESP32-C3 TTP223 + Relay)
       const cardLiv = document.getElementById('card-living-room');
       const badgeLiv = document.getElementById('living-badge');
       const textLiv = document.getElementById('text-living-room');
@@ -1317,7 +1317,7 @@
 
         if (cardLivDet) cardLivDet.classList.add('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐANG BẬT'; badgeLivDet.style.background = 'rgba(251, 191, 36, 0.2)'; badgeLivDet.style.color = '#fbbf24'; }
-        if (textLivDet) textLivDet.textContent = 'TẮT ĐÈN TRONG';
+        if (textLivDet) textLivDet.textContent = 'TẮT ĐÈN NGOÀI';
       } else {
         if (cardLiv) cardLiv.classList.remove('active-device');
         if (badgeLiv) { badgeLiv.textContent = 'ĐÃ TẮT'; badgeLiv.style.background = 'rgba(255,255,255,0.08)'; badgeLiv.style.color = '#94a3b8'; }
@@ -1325,7 +1325,7 @@
 
         if (cardLivDet) cardLivDet.classList.remove('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐÃ TẮT'; badgeLivDet.style.background = 'rgba(255,255,255,0.08)'; badgeLivDet.style.color = '#94a3b8'; }
-        if (textLivDet) textLivDet.textContent = 'BẬT ĐÈN TRONG';
+        if (textLivDet) textLivDet.textContent = 'BẬT ĐÈN NGOÀI';
       }
       if (livIp && currentEspState.living_room_ip) {
         livIp.textContent = currentEspState.living_room_ip;
@@ -1704,8 +1704,8 @@
 
     function promptChangeLivingIp() {
       showModal({
-        title: 'Đổi IP ESP32 Đèn trong',
-        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Đèn trong:',
+        title: 'Đổi IP ESP32 Đèn ngoài',
+        message: 'Nhập địa chỉ IP Wi-Fi của ESP32 Đèn ngoài:',
         showInput: true,
         inputValue: currentEspState.living_room_ip || '192.168.1.43',
         confirmText: 'Lưu IP',
