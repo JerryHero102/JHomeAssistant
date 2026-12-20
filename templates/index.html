@@ -800,7 +800,7 @@
             <h3 class="device-name">Đèn phòng khách</h3>
             <button id="btn-living-detail" onclick="toggleLivingRoom()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              <span id="text-living-detail">BẬT ĐÈN NGOÀI</span>
+              <span id="text-living-detail">Bật</span>
             </button>
           </div>
         </div>
@@ -865,7 +865,7 @@
             <h3 class="device-name">Đèn phòng ngủ</h3>
             <button id="esp-btn-relay1" onclick="toggleRelay1()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              <span id="esp-text-relay1">BẬT ĐÈN</span>
+              <span id="esp-text-relay1">Bật</span>
             </button>
           </div>
 
@@ -880,7 +880,7 @@
             <h3 class="device-name">Quạt Phòng</h3>
             <button id="esp-btn-relay2" onclick="toggleRelay2()" class="btn-toggle-switch">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              <span id="esp-text-relay2">BẬT QUẠT</span>
+              <span id="esp-text-relay2">Bật</span>
             </button>
           </div>
 
@@ -1317,7 +1317,7 @@
 
         if (cardLivDet) cardLivDet.classList.add('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐANG BẬT'; badgeLivDet.style.background = 'rgba(251, 191, 36, 0.2)'; badgeLivDet.style.color = '#fbbf24'; }
-        if (textLivDet) textLivDet.textContent = 'TẮT ĐÈN NGOÀI';
+        if (textLivDet) textLivDet.textContent = 'Tắt';
       } else {
         if (cardLiv) cardLiv.classList.remove('active-device');
         if (badgeLiv) { badgeLiv.textContent = 'ĐÃ TẮT'; badgeLiv.style.background = 'rgba(255,255,255,0.08)'; badgeLiv.style.color = '#94a3b8'; }
@@ -1325,7 +1325,7 @@
 
         if (cardLivDet) cardLivDet.classList.remove('active-device');
         if (badgeLivDet) { badgeLivDet.textContent = 'ĐÃ TẮT'; badgeLivDet.style.background = 'rgba(255,255,255,0.08)'; badgeLivDet.style.color = '#94a3b8'; }
-        if (textLivDet) textLivDet.textContent = 'BẬT ĐÈN NGOÀI';
+        if (textLivDet) textLivDet.textContent = 'Bật';
       }
       if (livIp && currentEspState.living_room_ip) {
         livIp.textContent = currentEspState.living_room_ip;
@@ -1367,7 +1367,7 @@
 
         if (espCardR1) espCardR1.classList.add('active-device');
         if (espBadgeR1) { espBadgeR1.textContent = 'ĐANG BẬT'; espBadgeR1.style.background = 'rgba(251, 191, 36, 0.2)'; espBadgeR1.style.color = '#fbbf24'; }
-        if (espTextR1) espTextR1.textContent = 'TẮT ĐÈN';
+        if (espTextR1) espTextR1.textContent = 'Tắt';
       } else {
         if (cardR1) cardR1.classList.remove('active-device');
         if (badgeR1) { badgeR1.textContent = 'ĐÃ TẮT'; badgeR1.style.background = 'rgba(255,255,255,0.08)'; badgeR1.style.color = '#94a3b8'; }
@@ -1375,7 +1375,7 @@
 
         if (espCardR1) espCardR1.classList.remove('active-device');
         if (espBadgeR1) { espBadgeR1.textContent = 'ĐÃ TẮT'; espBadgeR1.style.background = 'rgba(255,255,255,0.08)'; espBadgeR1.style.color = '#94a3b8'; }
-        if (espTextR1) espTextR1.textContent = 'BẬT ĐÈN';
+        if (espTextR1) espTextR1.textContent = 'Bật';
       }
 
       // Relay 2 (Quạt) - Update both Chung and ESP32 views
@@ -1396,7 +1396,7 @@
 
         if (espCardR2) espCardR2.classList.add('active-device');
         if (espBadgeR2) { espBadgeR2.textContent = 'ĐANG CHẠY'; espBadgeR2.style.background = 'rgba(56, 189, 248, 0.2)'; espBadgeR2.style.color = '#38bdf8'; }
-        if (espTextR2) espTextR2.textContent = 'TẮT QUẠT';
+        if (espTextR2) espTextR2.textContent = 'Tắt';
         if (espFanSvg) espFanSvg.classList.add('spin-fan');
       } else {
         if (cardR2) cardR2.classList.remove('active-device');
@@ -1406,7 +1406,7 @@
 
         if (espCardR2) espCardR2.classList.remove('active-device');
         if (espBadgeR2) { espBadgeR2.textContent = 'ĐÃ DỪNG'; espBadgeR2.style.background = 'rgba(255,255,255,0.08)'; badgeR2.style.color = '#94a3b8'; }
-        if (espTextR2) espTextR2.textContent = 'BẬT QUẠT';
+        if (espTextR2) espTextR2.textContent = 'Bật';
         if (espFanSvg) espFanSvg.classList.remove('spin-fan');
       }
 
@@ -1421,19 +1421,19 @@
       if (currentEspState.auto_fan) {
         if (cardAuto) cardAuto.classList.add('active-device');
         if (badgeAuto) { badgeAuto.textContent = 'TỰ ĐỘNG BẬT'; badgeAuto.style.background = 'rgba(16, 185, 129, 0.2)'; badgeAuto.style.color = '#10b981'; }
-        if (textAuto) textAuto.textContent = 'TẮT TỰ ĐỘNG';
+        if (textAuto) textAuto.textContent = 'Tắt';
 
         if (espCardAuto) espCardAuto.classList.add('active-device');
         if (espBadgeAuto) { espBadgeAuto.textContent = 'TỰ ĐỘNG BẬT'; espBadgeAuto.style.background = 'rgba(16, 185, 129, 0.2)'; espBadgeAuto.style.color = '#10b981'; }
-        if (espTextAuto) espTextAuto.textContent = 'TẮT TỰ ĐỘNG';
+        if (espTextAuto) espTextAuto.textContent = 'Tắt';
       } else {
         if (cardAuto) cardAuto.classList.remove('active-device');
         if (badgeAuto) { badgeAuto.textContent = 'THỦ CÔNG'; badgeAuto.style.background = 'rgba(255,255,255,0.08)'; badgeAuto.style.color = '#94a3b8'; }
-        if (textAuto) textAuto.textContent = 'BẬT TỰ ĐỘNG';
+        if (textAuto) textAuto.textContent = 'Bật';
 
         if (espCardAuto) espCardAuto.classList.remove('active-device');
         if (espBadgeAuto) { espBadgeAuto.textContent = 'THỦ CÔNG'; espBadgeAuto.style.background = 'rgba(255,255,255,0.08)'; badgeAuto.style.color = '#94a3b8'; }
-        if (espTextAuto) espTextAuto.textContent = 'BẬT TỰ ĐỘNG';
+        if (espTextAuto) espTextAuto.textContent = 'Bật';
       }
 
       // DHT11 Sensor
