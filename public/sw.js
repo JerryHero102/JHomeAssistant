@@ -1,15 +1,15 @@
 // Service Worker for Server Home Assistant PWA
-const CACHE_NAME = 'home-assistant-v2';
+const CACHE_NAME = 'home-assistant-v3';
 
 const STATIC_ASSETS = [
   '/',
-  '/manifest.json',
-  '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
-  '/icons/icon-maskable-192x192.png',
-  '/icons/icon-maskable-512x512.png',
-  '/apple-touch-icon.png',
-  '/favicon.ico'
+  '/manifest.json?v=2',
+  '/icons/icon-192x192.png?v=2',
+  '/icons/icon-512x512.png?v=2',
+  '/icons/icon-maskable-192x192.png?v=2',
+  '/icons/icon-maskable-512x512.png?v=2',
+  '/apple-touch-icon.png?v=2',
+  '/favicon.ico?v=2'
 ];
 
 self.addEventListener('install', (event) => {
