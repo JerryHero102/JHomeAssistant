@@ -1,5 +1,5 @@
 // Service Worker for Server Home Assistant PWA
-const CACHE_NAME = 'home-assistant-v1';
+const CACHE_NAME = 'home-assistant-v2';
 
 const STATIC_ASSETS = [
   '/',
